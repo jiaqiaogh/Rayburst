@@ -236,6 +236,9 @@ const { setupListeners } = useAppEvents({
   message,
   navDialog,
   handleExitConfirm,
+  onFolderDrop: async (path) => {
+    await preferenceStore.updateAndSave({ dir: path, lastSaveLocation: path })
+  },
   onAbout: () => {
     showAbout.value = true
   },
@@ -832,6 +835,7 @@ onUnmounted(() => {
           <h1 :key="pageTitle" data-tauri-drag-region>{{ pageTitle }}</h1>
         </Transition>
       </div>
+      <span v-if="isTaskPage" :title="preferenceStore.config.lastSaveLocation || preferenceStore.config.dir" style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: gray; user-select: none" data-tauri-drag-region>{{ (preferenceStore.config.rememberSaveLocation && preferenceStore.config.lastSaveLocation) || preferenceStore.config.dir }}</span>
       <Transition name="page-accessory">
         <TaskActions
           v-if="isTaskPage"

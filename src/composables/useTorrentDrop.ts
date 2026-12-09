@@ -5,6 +5,7 @@
  * Each window runs its own page, so the drag state below belongs to the window
  * that loaded this module.
  */
+import { invoke } from '@tauri-apps/api/core'
 import { readonly, ref } from 'vue'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import type { UnlistenFn } from '@tauri-apps/api/event'
@@ -22,6 +23,9 @@ export const torrentDragState = readonly(dragState)
 
 export interface TorrentDropTarget {
   /** Adds the dropped torrents; returns how many were already pending. */
+  folderDrop?: (path: string) => void | Promise<void>
+  folderRegion?: string
+  torrentRegion?: string
   enqueue: (items: BatchItem[]) => number
   warn: (message: string) => void
   t: (key: string) => string
@@ -32,11 +36,19 @@ function isTorrent(path: string): boolean {
 }
 
 /** Listens for files dragged onto this window and adds the torrents among them. */
-export function listenForTorrentDrops({ enqueue, warn, t }: TorrentDropTarget): Promise<UnlistenFn> {
-  return getCurrentWebview().onDragDropEvent(({ payload }) => {
+export function listenForTorrentDrops({ enqueue, warn, t, folderDrop, folderRegion, torrentRegion }: TorrentDropTarget): Promise<UnlistenFn> {
+  return getCurrentWebview().onDragDropEvent(async ({ payload }) => {
+    const inside = (selector: string | undefined) => {
+      if (!selector) return true
+      if (!('position' in payload)) return false
+      const rect = document.querySelector(selector)?.getBoundingClientRect()
+      const x = payload.position.x / window.devicePixelRatio
+      const y = payload.position.y / window.devicePixelRatio
+      return !!rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+    }
     switch (payload.type) {
       case 'enter':
-        dragState.value = payload.paths.some(isTorrent) ? 'accept' : 'reject'
+        dragState.value = inside(torrentRegion) && !inside(folderRegion ?? '__no_folder_region__') && payload.paths.some(isTorrent) ? 'accept' : 'none'
         return
       case 'over':
         return
@@ -45,6 +57,14 @@ export function listenForTorrentDrops({ enqueue, warn, t }: TorrentDropTarget): 
         return
       case 'drop': {
         dragState.value = 'none'
+        if (folderDrop && inside(folderRegion) && payload.paths.length === 1) {
+          const path = payload.paths[0]
+          if (await invoke<boolean>('check_path_is_dir', { path })) {
+            await folderDrop(path)
+            return
+          }
+        }
+        if (!inside(torrentRegion)) return
         const torrents = payload.paths.filter(isTorrent)
         if (torrents.length < payload.paths.length) warn(t('task.drop-torrent-only'))
         if (torrents.length === 0) return

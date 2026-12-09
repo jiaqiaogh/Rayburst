@@ -447,7 +447,7 @@ onMounted(async () => {
   })
   unlisteners.push(
     await view.listen<AddWindowInputs>('add-window:inputs', ({ payload }) => void receive(payload)),
-    await listenForTorrentDrops({ enqueue: (items) => appStore.enqueueBatch(items), warn: message.warning, t }),
+    await listenForTorrentDrops({ enqueue: (items) => appStore.enqueueBatch(items), warn: message.warning, t, folderDrop: (path) => addTask.value?.onDirectorySelect(path) }),
     await view.onCloseRequested((event) => {
       event.preventDefault()
       void addTask.value?.dismiss()

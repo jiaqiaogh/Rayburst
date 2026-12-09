@@ -1104,7 +1104,7 @@ const cardStyle = {
   background: 'transparent',
 }
 
-defineExpose({ dismiss: () => handleClose(), reset, prepared: () => opening })
+defineExpose({ onDirectorySelect, dismiss: () => handleClose(), reset, prepared: () => opening })
 </script>
 
 <template>

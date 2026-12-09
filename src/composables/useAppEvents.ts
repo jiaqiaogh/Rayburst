@@ -90,6 +90,7 @@ interface AppEventsDeps {
   navDialog: ReturnType<typeof import('naive-ui').useDialog>
   handleExitConfirm: () => Promise<void>
   onAbout: () => void
+  onFolderDrop?: (path: string) => Promise<void>
 }
 
 interface AppEventsReturn {
@@ -379,7 +380,7 @@ export function useAppEvents(deps: AppEventsDeps): AppEventsReturn {
   // ─── Drag & drop .torrent files ──────────────────────────────────
   async function setupDragDropListener() {
     return registerCleanup(
-      await listenForTorrentDrops({ enqueue: (items) => appStore.enqueueBatch(items), warn: message.warning, t }),
+      await listenForTorrentDrops({ enqueue: (items) => appStore.enqueueBatch(items), warn: message.warning, t, folderDrop: deps.onFolderDrop, folderRegion: '.page-header', torrentRegion: '.content' }),
     )
   }
 

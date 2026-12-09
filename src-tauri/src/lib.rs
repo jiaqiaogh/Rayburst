@@ -861,6 +861,7 @@ pub fn run() {
             commands::delete_path,
             commands::get_engine_conf_path,
             commands::get_association_status,
+            native_messaging::associate_current_executable,
             commands::set_default_protocol_client,
             commands::open_default_apps_settings,
             commands::fetch_remote_bytes,

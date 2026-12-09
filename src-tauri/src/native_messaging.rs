@@ -279,6 +279,10 @@ pub fn schedule_repair(app: &AppHandle) {
         return;
     }
     app.manage(RegistrationState::default());
+    // Portable registration is explicit: launching another version must not steal it.
+    #[cfg(all(windows, target_arch = "x86_64", not(debug_assertions)))]
+    return;
+    #[allow(unreachable_code)]
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let report = match installation(&app).and_then(|installation| {
@@ -408,6 +412,36 @@ pub async fn diagnostic_snapshot(app: &AppHandle) -> Value {
     }).await {
         Ok(value) => value,
         Err(error) => json!({ "error": { "stage": "inspect_registration", "message": redact(&error.to_string()) } }),
+    }
+}
+
+#[tauri::command]
+pub async fn associate_current_executable(app: AppHandle) -> Result<String, String> {
+    #[cfg(all(windows, target_arch = "x86_64", not(debug_assertions)))]
+    {
+        return tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+            use std::io::Write;
+            let installation = installation(&app).map_err(|e| e.to_string())?;
+            check_executable(&installation.launcher).map_err(|e| e.to_string())?;
+            let current = std::env::current_exe().map_err(|e| e.to_string())?;
+            let target = installation.launcher.with_file_name("rayburst-target.txt");
+            let parent = target.parent().ok_or("Missing launcher directory")?;
+            let mut file = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+            let value = current.to_str().ok_or("Invalid executable path")?;
+            file.write_all(value.as_bytes()).map_err(|e| e.to_string())?;
+            file.as_file().sync_all().map_err(|e| e.to_string())?;
+            file.persist(&target).map_err(|e| e.to_string())?;
+            let report = repair_targets(&installation.targets, &installation.launcher);
+            if report.targets.iter().any(|r| matches!(r.status, RegistrationStatus::Failed)) {
+                return Err("Browser registration failed; check diagnostic log".into());
+            }
+            Ok(value.to_owned())
+        }).await.map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(all(windows, target_arch = "x86_64", not(debug_assertions))))]
+    {
+        let _ = app;
+        Err("Portable association is available in Windows x64 release builds".into())
     }
 }
 

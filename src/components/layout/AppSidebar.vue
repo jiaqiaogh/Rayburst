@@ -12,7 +12,10 @@ import {
   InformationCircleOutline,
   SettingsOutline,
   RefreshOutline,
+  LinkOutline,
 } from '@vicons/ionicons5'
+import { invoke } from '@tauri-apps/api/core'
+import { useAppMessage } from '@/composables/useAppMessage'
 import { useAppStore } from '@/stores/app'
 import { useTaskStore } from '@/stores/task'
 import { usePreferenceStore } from '@/stores/preference'
@@ -30,6 +33,17 @@ const collapseLabel = computed(() =>
 )
 const tasks = useTaskStore()
 const appStore = useAppStore()
+const message = useAppMessage()
+const { locale } = useI18n()
+const associationLabel = computed(() => locale.value.startsWith('zh') ? '关联' : 'Associate')
+async function associate() {
+  try {
+    const path = await invoke<string>('associate_current_executable')
+    message.success(`${associationLabel.value}: ${path}`)
+  } catch (error) {
+    message.error(String(error))
+  }
+}
 const preferences = usePreferenceStore()
 const isSettings = computed(() => route.matched.some((record) => record.name === 'preference'))
 </script>
@@ -74,6 +88,15 @@ const isSettings = computed(() => route.matched.some((record) => record.name ===
           </button>
         </template>
         {{ t('app.check-updates-now') }}
+      </MTooltip>
+      <MTooltip placement="right" :disabled="!compact">
+        <template #trigger>
+          <button type="button" class="sidebar-item" :aria-label="associationLabel" @click="associate">
+            <NIcon :size="18" aria-hidden="true"><LinkOutline /></NIcon>
+            <span class="sidebar-label">{{ associationLabel }}</span>
+          </button>
+        </template>
+        {{ associationLabel }}
       </MTooltip>
       <MTooltip placement="right" :disabled="!compact">
         <template #trigger>

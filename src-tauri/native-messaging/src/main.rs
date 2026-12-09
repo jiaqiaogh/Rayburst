@@ -19,7 +19,19 @@ fn activate() -> std::io::Result<()> {
     })?;
     #[cfg(windows)]
     {
-        activate_windows(&directory.join("rayburst.exe"))
+        let pointer = directory.join("rayburst-target.txt");
+        let application = match std::fs::read_to_string(pointer) {
+            Ok(value) => {
+                let path = std::path::PathBuf::from(value);
+                if !path.is_absolute() || !path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("exe")) {
+                    return Err(std::io::Error::other("Invalid associated executable"));
+                }
+                path
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => directory.join("rayburst.exe"),
+            Err(error) => return Err(error),
+        };
+        activate_windows(&application)
     }
     #[cfg(target_os = "macos")]
     {

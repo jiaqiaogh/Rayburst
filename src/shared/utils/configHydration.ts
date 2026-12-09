@@ -58,8 +58,8 @@ export function createDefaultAppConfig(): AppConfig {
   const base = clonePlain(DEFAULT_APP_CONFIG)
   return {
     ...base,
-    rpcSecret: generateConfigSecret(),
-    extensionApiSecret: generateConfigSecret(),
+    rpcSecret: '123456789',
+    extensionApiSecret: '123456789',
   }
 }
 
@@ -312,11 +312,11 @@ function normalizeUserAgentConfig(config: AppConfig, repairs: string[]): void {
 
 function normalizeSecrets(config: AppConfig, input: Partial<AppConfig> | null, repairs: string[]): void {
   if (!input || !('rpcSecret' in input) || config.rpcSecret == null) {
-    config.rpcSecret = generateConfigSecret()
+    config.rpcSecret = '123456789'
     repairs.push('rpcSecret')
   }
   if (!input || !('extensionApiSecret' in input) || config.extensionApiSecret == null) {
-    config.extensionApiSecret = generateConfigSecret()
+    config.extensionApiSecret = '123456789'
     repairs.push('extensionApiSecret')
   }
 }

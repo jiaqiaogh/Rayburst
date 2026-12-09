@@ -4,7 +4,7 @@
     "default_title": "Rayburst Connect"
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "connect-worker.js"
   },
   "content_scripts": [
     {
@@ -40,11 +40,11 @@
     "http://*/*"
   ],
   "icons": {
-    "128": "icons/128.png",
     "16": "icons/16.png",
     "32": "icons/32.png",
     "48": "icons/48.png",
-    "96": "icons/96.png"
+    "96": "icons/96.png",
+    "128": "icons/128.png"
   },
   "incognito": "spanning",
   "manifest_version": 3,
@@ -77,5 +77,5 @@
   "side_panel": {
     "default_path": "media.html"
   },
-  "version": "2.2.20"
+  "version": "2.2.21"
 }

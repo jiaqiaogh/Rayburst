@@ -61,6 +61,8 @@ async function rayburstActivateCompletedPush(){
   if(!response.ok)console.warn('Rayburst window activation HTTP '+response.status);
  }catch(error){console.warn('Rayburst window activation failed',error)}
 }
+// Report presence without launching the desktop or changing its window.
+rayburstStartHeartbeat(()=>e.client);
 const rayburstPreviousAdd=e.client.addDownload.bind(e.client);
 e.client.addDownload=async (...args)=>{
  const result=await rayburstPreviousAdd(...args);

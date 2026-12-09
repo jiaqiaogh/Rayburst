@@ -1,0 +1,1239 @@
+{
+   "brand_tagline": {
+      "description": "Localized Rayburst Connect brand slogan",
+      "message": "重新定义浏览器配套扩展"
+   },
+   "connection_check_again": {
+      "message": "重新检测"
+   },
+   "connection_get_rayburst": {
+      "message": "获取 Rayburst"
+   },
+   "connection_legacy_dismiss": {
+      "description": "Accessible label of the button that closes the popup update notice",
+      "message": "关闭"
+   },
+   "connection_legacy_hint": {
+      "description": "Shown while connected to an older desktop, $1 = its name and version",
+      "message": "当前连接的 $1 是旧版，部分功能不可用。",
+      "placeholders": {
+         "1": {
+            "content": "$1",
+            "example": "Motrix Next 3.9.9"
+         }
+      }
+   },
+   "connection_legacy_title": {
+      "description": "Title of the update notice shown while connected to an older desktop",
+      "message": "建议更新到新版 Rayburst"
+   },
+   "connection_unsupported_title": {
+      "message": "桌面版本不受支持"
+   },
+   "connection_upgrade_hint": {
+      "message": "请安装新版 Rayburst 后重新连接。"
+   },
+   "context_menu_download": {
+      "description": "使用 Rayburst 下载链接的右键菜单项",
+      "message": "使用 Rayburst 下载"
+   },
+   "error_api_auth": {
+      "description": "Error when the API secret does not match",
+      "message": "API 密钥不正确"
+   },
+   "error_api_timeout": {
+      "description": "Error when the API connection times out",
+      "message": "连接超时"
+   },
+   "error_api_unreachable": {
+      "description": "Error when the API endpoint is unreachable",
+      "message": "无法连接到 Rayburst"
+   },
+   "error_engine_hint": {
+      "message": "请打开 Rayburst 检查引擎，然后重新连接。"
+   },
+   "error_engine_starting": {
+      "message": "Rayburst 引擎正在启动"
+   },
+   "error_engine_unavailable": {
+      "message": "Rayburst 引擎不可用"
+   },
+   "error_unknown": {
+      "description": "兜底错误信息",
+      "message": "发生未知错误"
+   },
+   "ext_description": {
+      "description": "在浏览器和应用商店中显示的扩展描述",
+      "message": "将下载和发现的媒体发送到 Rayburst，支持网页嗅探、预览和捕获工具。"
+   },
+   "ext_name": {
+      "description": "扩展显示名称",
+      "message": "Rayburst Connect"
+   },
+   "media_ambiguous": {
+      "description": "Media discovery: ambiguous",
+      "message": "这些来源无法精确关联到某个播放器，请核对后下载。"
+   },
+   "media_audio": {
+      "description": "Media discovery: audio",
+      "message": "音轨"
+   },
+   "media_auth": {
+      "description": "Media discovery: auth",
+      "message": "请检查来源登录状态、请求转发或桌面 API 密钥。"
+   },
+   "media_back": {
+      "description": "Media discovery: back",
+      "message": "返回来源列表"
+   },
+   "media_cancel": {
+      "description": "Media discovery: cancel",
+      "message": "取消"
+   },
+   "media_cancelled": {
+      "description": "Media discovery: cancelled",
+      "message": "已取消探测。"
+   },
+   "media_cancelling": {
+      "description": "Media discovery: cancelling",
+      "message": "正在取消探测…"
+   },
+   "media_clear": {
+      "description": "Media discovery: clear",
+      "message": "清空来源"
+   },
+   "media_complete_video": {
+      "description": "Media discovery: separate video and audio track files listed as one video",
+      "message": "完整视频"
+   },
+   "media_confirming": {
+      "description": "Media discovery: confirming",
+      "message": "正在确认下载…"
+   },
+   "media_connection": {
+      "description": "Media discovery: connection",
+      "message": "请启动 Rayburst 并检查连接设置。"
+   },
+   "media_disable_site": {
+      "description": "Media discovery: disable site",
+      "message": "在本站停用"
+   },
+   "media_discover": {
+      "description": "Media discovery: discover",
+      "message": "发现网页媒体"
+   },
+   "media_download": {
+      "description": "Media discovery: download",
+      "message": "下载"
+   },
+   "media_downloads": {
+      "description": "Media discovery: downloads",
+      "message": "下载"
+   },
+   "media_duration_unknown": {
+      "description": "Media discovery: duration unknown",
+      "message": "时长未知"
+   },
+   "media_enable_site": {
+      "description": "Media discovery: enable site",
+      "message": "在本站启用"
+   },
+   "media_excluded": {
+      "description": "Media discovery: excluded",
+      "message": "本站已停用媒体发现。"
+   },
+   "media_excluded_sites": {
+      "description": "Media discovery: excluded sites",
+      "message": "已停用的媒体网站"
+   },
+   "media_expired": {
+      "description": "Media discovery: expired",
+      "message": "来源或探测已过期，请播放媒体后重新探测。"
+   },
+   "media_failed": {
+      "description": "Media discovery: failed",
+      "message": "操作失败，请重试以确认状态。"
+   },
+   "media_filter": {
+      "description": "Media discovery: filter",
+      "message": "筛选来源"
+   },
+   "media_format": {
+      "description": "Media discovery: format",
+      "message": "输出格式"
+   },
+   "media_hint": {
+      "description": "Media discovery: hint",
+      "message": "播放视频或音频，自动发现媒体来源。"
+   },
+   "media_includes_audio": {
+      "description": "Media discovery: includes audio",
+      "message": "包含音频"
+   },
+   "media_inspect": {
+      "description": "Media discovery: inspect",
+      "message": "探测格式"
+   },
+   "media_inspect_hint": {
+      "description": "Media discovery: inspect hint",
+      "message": "先探测格式，确认后再下载。"
+   },
+   "media_invalid": {
+      "description": "Media discovery: invalid",
+      "message": "请选择受支持的音视频轨道、格式和时长组合。"
+   },
+   "media_live": {
+      "description": "Media discovery: live",
+      "message": "直播录制"
+   },
+   "media_loading": {
+      "description": "Media discovery: loading",
+      "message": "正在探测媒体…"
+   },
+   "media_no_audio": {
+      "description": "Media discovery: no audio",
+      "message": "不含音频"
+   },
+   "media_no_subtitles": {
+      "description": "Media discovery: no subtitles",
+      "message": "不含字幕"
+   },
+   "media_no_video": {
+      "description": "Media discovery: no video",
+      "message": "不含视频"
+   },
+   "media_none": {
+      "description": "Media discovery: none",
+      "message": "尚未发现媒体来源。"
+   },
+   "media_open_page": {
+      "description": "Media discovery: open page",
+      "message": "打开网页即可发现媒体。"
+   },
+   "media_options": {
+      "description": "Media discovery: options",
+      "message": "媒体选项"
+   },
+   "media_original": {
+      "description": "Media discovery: original",
+      "message": "原始文件"
+   },
+   "media_paused": {
+      "description": "Media discovery: paused",
+      "message": "媒体发现已暂停。"
+   },
+   "media_ready": {
+      "description": "Media discovery: ready",
+      "message": "格式已就绪"
+   },
+   "media_record": {
+      "description": "Media discovery: record",
+      "message": "开始录制"
+   },
+   "media_record_hint": {
+      "description": "Media discovery: record hint",
+      "message": "设为零将持续录制，直到在 Rayburst 中结束录制。"
+   },
+   "media_record_limit": {
+      "description": "Media discovery: record limit",
+      "message": "录制时限（秒）"
+   },
+   "media_retry": {
+      "description": "Media discovery: retry",
+      "message": "重试"
+   },
+   "media_scan": {
+      "description": "Media discovery: scan",
+      "message": "扫描页面"
+   },
+   "media_settings_action": {
+      "message": "操作"
+   },
+   "media_settings_any_size": {
+      "message": "不限大小"
+   },
+   "media_settings_autosave": {
+      "message": "更改自动保存。"
+   },
+   "media_settings_behavior": {
+      "message": "行为"
+   },
+   "media_settings_between": {
+      "message": "范围"
+   },
+   "media_settings_capture": {
+      "message": "捕获"
+   },
+   "media_settings_capture_hint": {
+      "message": "捕获筛选不影响清单内资源的下载。"
+   },
+   "media_settings_close_preview": {
+      "message": "关闭预览"
+   },
+   "media_settings_deep": {
+      "message": "始终开启深度搜索"
+   },
+   "media_settings_deep_hint": {
+      "message": "刷新页面后生效，可能影响播放。"
+   },
+   "media_settings_edit": {
+      "message": "编辑"
+   },
+   "media_settings_enabled": {
+      "message": "启用"
+   },
+   "media_settings_exclude": {
+      "message": "排除所列网站"
+   },
+   "media_settings_flags": {
+      "message": "正则标志"
+   },
+   "media_settings_group": {
+      "message": "URL 捕获组（0：原始地址）"
+   },
+   "media_settings_ignore": {
+      "message": "忽略"
+   },
+   "media_settings_include": {
+      "message": "仅启用所列网站"
+   },
+   "media_settings_invalid_rule": {
+      "message": "请检查语法、数值和重复类型。"
+   },
+   "media_settings_name_from": {
+      "message": "嗅探文件命名"
+   },
+   "media_settings_name_from_file": {
+      "message": "文件名"
+   },
+   "media_settings_name_from_title": {
+      "message": "网页标题"
+   },
+   "media_settings_newest": {
+      "message": "最新优先"
+   },
+   "media_settings_no_match": {
+      "message": "未匹配"
+   },
+   "media_settings_pattern": {
+      "message": "表达式"
+   },
+   "media_settings_quick": {
+      "message": "快捷下载"
+   },
+   "media_settings_quick_hint": {
+      "message": "有多个选项时先选择画质和音轨。"
+   },
+   "media_settings_regex": {
+      "message": "正则表达式"
+   },
+   "media_settings_regex_hint": {
+      "message": "优先采用首条匹配规则，覆盖类型规则。"
+   },
+   "media_settings_remove": {
+      "message": "移除"
+   },
+   "media_settings_restore": {
+      "message": "恢复媒体默认设置"
+   },
+   "media_settings_restore_hint": {
+      "message": "仅重置媒体设置？连接设置保持不变。"
+   },
+   "media_settings_test_url": {
+      "message": "测试地址"
+   },
+   "media_settings_title": {
+      "message": "嗅探设置"
+   },
+   "media_settings_upper": {
+      "message": "上限"
+   },
+   "media_size_unknown": {
+      "description": "Media discovery: size unknown",
+      "message": "大小未知"
+   },
+   "media_source": {
+      "description": "Media discovery: source",
+      "message": "来源"
+   },
+   "media_sources": {
+      "description": "Media discovery: sources",
+      "message": "媒体来源"
+   },
+   "media_submitted": {
+      "description": "Media discovery: submitted",
+      "message": "已在 Rayburst 中创建下载。"
+   },
+   "media_subtitles": {
+      "description": "Media discovery: subtitles",
+      "message": "字幕"
+   },
+   "media_track_files": {
+      "description": "Media discovery: shows or hides the track files of a complete video",
+      "message": "轨道文件"
+   },
+   "media_tracks": {
+      "description": "Media discovery: number of track files in a complete video; $1 is the count",
+      "message": "$1 个轨道"
+   },
+   "media_unavailable": {
+      "description": "Media discovery: unavailable",
+      "message": "此版本的桌面端无法下载流媒体，请安装新版 Rayburst。"
+   },
+   "media_unsupported": {
+      "description": "Media discovery: unsupported",
+      "message": "不支持此媒体或请求方式。"
+   },
+   "media_video": {
+      "description": "Media discovery: video",
+      "message": "视频画质"
+   },
+   "media_waiting": {
+      "description": "Media discovery: waiting",
+      "message": "已发现播放器，等待媒体来源。"
+   },
+   "notification_desktop_link_body": {
+      "description": "Notification body after an unattended start failed; clicking opens the settings",
+      "message": "点击开启“通过浏览器链接启动 Rayburst”。"
+   },
+   "notification_desktop_unreachable_body": {
+      "message": "Rayburst 未及时响应，此下载已交由浏览器完成。"
+   },
+   "notification_desktop_unreachable_title": {
+      "message": "已在浏览器中下载"
+   },
+   "notification_duplicate_guard_body": {
+      "description": "Notification body shown when a duplicate download is blocked.",
+      "message": "重复请求已跳过"
+   },
+   "notification_duplicate_guard_title": {
+      "description": "Notification title shown when a duplicate download is blocked.",
+      "message": "任务已提交"
+   },
+   "options_add_rule": {
+      "description": "添加新站点规则的按钮",
+      "message": "添加规则"
+   },
+   "options_alt_click_bypass_label": {
+      "description": "Setting: holding Alt while clicking a link lets the browser download it",
+      "message": "按住 Alt 点击时用浏览器下载"
+   },
+   "options_api_host_invalid": {
+      "message": "请输入主机名或 IP 地址，不要包含 http:// 或端口。"
+   },
+   "options_api_host_label": {
+      "message": "主机"
+   },
+   "options_api_host_remote_hint": {
+      "message": "下载会连同 Cookie 和登录信息一起发送到该地址那台电脑上的 Rayburst，请只在可信网络中使用。需在那台电脑的 Rayburst 中开启「允许远程访问」并设置 API 密钥。"
+   },
+   "options_api_port_label": {
+      "description": "Label for the API port input",
+      "message": "API 端口"
+   },
+   "options_api_secret_label": {
+      "description": "Label for the API secret input",
+      "message": "API 密钥"
+   },
+   "options_api_secret_placeholder": {
+      "description": "Placeholder text for API secret input",
+      "message": "从桌面应用粘贴"
+   },
+   "options_changes_indicator": {
+      "description": "显示有未保存修改的指示文字",
+      "message": "有未保存的更改"
+   },
+   "options_color_scheme": {
+      "description": "配色方案选择器标签",
+      "message": "配色方案"
+   },
+   "options_color_scheme_amber": {
+      "description": "琥珀金配色方案",
+      "message": "琥珀金"
+   },
+   "options_color_scheme_coral": {
+      "description": "珊瑚橙配色方案",
+      "message": "珊瑚橙"
+   },
+   "options_color_scheme_evergreen": {
+      "description": "常青绿配色方案",
+      "message": "常青绿"
+   },
+   "options_color_scheme_glacier": {
+      "description": "冰川蓝配色方案",
+      "message": "冰川蓝"
+   },
+   "options_color_scheme_graphite": {
+      "description": "石墨灰配色方案",
+      "message": "石墨灰"
+   },
+   "options_color_scheme_mint": {
+      "description": "薄荷绿配色方案",
+      "message": "薄荷绿"
+   },
+   "options_color_scheme_rayburst": {
+      "message": "Rayburst"
+   },
+   "options_color_scheme_rose": {
+      "description": "玫瑰红配色方案",
+      "message": "玫瑰红"
+   },
+   "options_color_scheme_sakura": {
+      "description": "樱花粉配色方案",
+      "message": "樱花粉"
+   },
+   "options_color_scheme_space": {
+      "description": "太空蓝配色方案",
+      "message": "太空蓝"
+   },
+   "options_connection_success_motrix": {
+      "description": "Connection status when Motrix Next answered",
+      "message": "已连接 · Motrix Next"
+   },
+   "options_connection_success_prefix": {
+      "description": "Prefix for successful connection status",
+      "message": "已连接 · Rayburst"
+   },
+   "options_desktop_open_link_label": {
+      "description": "Setting: start the desktop by opening its link in a tab instead of Native Messaging",
+      "message": "通过浏览器链接启动 Rayburst（旧方式）"
+   },
+   "options_desktop_startup_timeout_label": {
+      "description": "Desktop startup timeout label",
+      "message": "启动超时"
+   },
+   "options_desktop_unavailable_browser": {
+      "description": "Browser fallback option",
+      "message": "使用浏览器"
+   },
+   "options_desktop_unavailable_label": {
+      "description": "Unavailable desktop behavior label",
+      "message": "Rayburst 不可用时"
+   },
+   "options_desktop_unavailable_launch": {
+      "description": "Launch desktop option",
+      "message": "启动 Rayburst"
+   },
+   "options_diagnostics_clear": {
+      "description": "清除诊断日志的按钮",
+      "message": "清除日志"
+   },
+   "options_diagnostics_clear_confirm": {
+      "description": "Second-click confirmation label for clearing diagnostic logs",
+      "message": "确认清除"
+   },
+   "options_diagnostics_clear_error": {
+      "description": "Error shown when diagnostic events cannot be cleared",
+      "message": "无法清除诊断事件"
+   },
+   "options_diagnostics_column_event": {
+      "description": "Diagnostic table column heading for event code",
+      "message": "事件"
+   },
+   "options_diagnostics_column_level": {
+      "description": "Diagnostic table column heading for severity level",
+      "message": "级别"
+   },
+   "options_diagnostics_column_message": {
+      "description": "Diagnostic table column heading for event message",
+      "message": "消息"
+   },
+   "options_diagnostics_column_time": {
+      "description": "Diagnostic table column heading for event time",
+      "message": "时间"
+   },
+   "options_diagnostics_details_context": {
+      "description": "Heading for diagnostic event context fields",
+      "message": "上下文"
+   },
+   "options_diagnostics_details_message": {
+      "description": "Heading for the diagnostic event message",
+      "message": "消息"
+   },
+   "options_diagnostics_details_title": {
+      "description": "Title of the diagnostic event details drawer",
+      "message": "事件详情"
+   },
+   "options_diagnostics_empty": {
+      "description": "诊断日志为空时的占位提示",
+      "message": "暂无诊断事件。"
+   },
+   "options_diagnostics_entries_suffix": {
+      "description": "Unit suffix for the diagnostic log entry limit input",
+      "message": "条"
+   },
+   "options_diagnostics_export": {
+      "description": "Button to export full diagnostic report as JSON file",
+      "message": "导出诊断报告"
+   },
+   "options_diagnostics_export_error": {
+      "description": "Error shown when the diagnostic report cannot be exported",
+      "message": "无法导出诊断报告"
+   },
+   "options_diagnostics_filter_all": {
+      "description": "Filter label for all diagnostic levels",
+      "message": "全部"
+   },
+   "options_diagnostics_filter_code": {
+      "description": "Placeholder for the diagnostic event type filter",
+      "message": "事件类型"
+   },
+   "options_diagnostics_filter_error": {
+      "description": "Filter label for error diagnostic events",
+      "message": "错误"
+   },
+   "options_diagnostics_filter_info": {
+      "description": "Filter label for informational diagnostic events",
+      "message": "信息"
+   },
+   "options_diagnostics_filter_warning": {
+      "description": "Filter label for warning diagnostic events",
+      "message": "警告"
+   },
+   "options_diagnostics_log_entry_limit": {
+      "description": "Label for the maximum number of diagnostic log entries retained locally",
+      "message": "日志条目上限"
+   },
+   "options_diagnostics_pagination": {
+      "description": "Diagnostic table pagination summary with visible range, filtered total, and retention limit",
+      "message": "$RANGE$ / $TOTAL$ · 最多 $MAX$ 条",
+      "placeholders": {
+         "MAX": {
+            "content": "$3",
+            "example": "100"
+         },
+         "RANGE": {
+            "content": "$1",
+            "example": "1–10"
+         },
+         "TOTAL": {
+            "content": "$2",
+            "example": "37"
+         }
+      }
+   },
+   "options_diagnostics_view_details": {
+      "description": "Accessible label for opening diagnostic event details",
+      "message": "查看事件详情"
+   },
+   "options_discard": {
+      "description": "操作栏放弃按钮",
+      "message": "放弃"
+   },
+   "options_discard_success": {
+      "description": "Toast after discarding unsaved settings changes",
+      "message": "已还原更改"
+   },
+   "options_download_handling_section_label": {
+      "description": "Subsection label for browser and desktop download handling settings.",
+      "message": "下载处理"
+   },
+   "options_duplicate_guard_label": {
+      "description": "Label for the duplicate download guard setting.",
+      "message": "重复下载拦截"
+   },
+   "options_duplicate_guard_window_label": {
+      "description": "Label for the duplicate download guard time window input.",
+      "message": "拦截间隔"
+   },
+   "options_enabled_label": {
+      "description": "启用/禁用下载拦截的开关",
+      "message": "启用下载拦截"
+   },
+   "options_factory_reset_button": {
+      "description": "Button to stage a full settings reset.",
+      "message": "恢复默认设置"
+   },
+   "options_factory_reset_confirm": {
+      "description": "Second-click confirmation label for the reset button.",
+      "message": "再次点击恢复"
+   },
+   "options_factory_reset_ready": {
+      "description": "Toast shown after default settings are staged for saving.",
+      "message": "默认值待保存"
+   },
+   "options_file_extension_action_intercept": {
+      "description": "Option label for routing a matched extension to Rayburst.",
+      "message": "移交 Rayburst"
+   },
+   "options_file_extension_action_skip": {
+      "description": "Option label for leaving a matched extension in the browser.",
+      "message": "使用浏览器"
+   },
+   "options_file_extension_list_label": {
+      "description": "Label for the file extension list input.",
+      "message": "后缀名"
+   },
+   "options_file_extension_list_placeholder": {
+      "description": "Placeholder for the file extension list input.",
+      "message": "添加后缀名"
+   },
+   "options_file_extension_listed_action_label": {
+      "description": "Label for the action selector applied to listed file extensions.",
+      "message": "指定后缀"
+   },
+   "options_file_extension_rule_label": {
+      "description": "Label for the file extension rule toggle.",
+      "message": "文件后缀规则"
+   },
+   "options_file_extension_unknown_action_label": {
+      "description": "Label for the action selector applied when no file extension is detected.",
+      "message": "未知后缀"
+   },
+   "options_footer": {
+      "description": "页脚版本文字",
+      "message": "Rayburst Connect v$version$",
+      "placeholders": {
+         "version": {
+            "content": "$1"
+         }
+      }
+   },
+   "options_forward_cookies_label": {
+      "description": "Label for the cookie forwarding setting.",
+      "message": "转发 Cookie"
+   },
+   "options_forward_request_headers_label": {
+      "description": "Label for the request header forwarding setting.",
+      "message": "转发请求头"
+   },
+   "options_header_subtitle": {
+      "description": "设置页副标题",
+      "message": "扩展设置"
+   },
+   "options_header_title": {
+      "description": "设置页标题",
+      "message": "Rayburst Connect"
+   },
+   "options_hide_download_bar_label": {
+      "description": "Label for the optional browser download bar hiding setting.",
+      "message": "隐藏浏览器下载栏"
+   },
+   "options_locale_auto": {
+      "description": "语言选项：跟随浏览器语言",
+      "message": "跟随系统"
+   },
+   "options_locale_auto_desc": {
+      "description": "自动语言选项的说明",
+      "message": "跟随浏览器语言"
+   },
+   "options_min_size_label": {
+      "description": "Label for the minimum file size setting.",
+      "message": "小文件过滤"
+   },
+   "options_min_size_unknown_intercept": {
+      "description": "Option label for routing unknown-size downloads to Rayburst.",
+      "message": "移交 Rayburst"
+   },
+   "options_min_size_unknown_label": {
+      "description": "Label for the unknown file size behavior selector.",
+      "message": "大小未知时"
+   },
+   "options_min_size_unknown_skip": {
+      "description": "Option label for leaving unknown-size downloads in the browser.",
+      "message": "移交浏览器"
+   },
+   "options_min_size_value_label": {
+      "description": "Label for the minimum file size numeric input.",
+      "message": "文件小于"
+   },
+   "options_permission_cookies_denied": {
+      "description": "Toast shown when cookie forwarding permissions are unavailable.",
+      "message": "请授予 Cookie 和站点权限以将 Cookie 转发给 Rayburst。"
+   },
+   "options_permission_download_ui_denied": {
+      "description": "Toast shown when the optional downloads.ui permission is denied.",
+      "message": "请授予下载界面权限以隐藏浏览器下载栏。"
+   },
+   "options_privacy_section_label": {
+      "description": "Subsection label for privacy-related download forwarding settings.",
+      "message": "隐私"
+   },
+   "options_rule_always_intercept": {
+      "description": "站点规则操作：始终拦截下载",
+      "message": "始终拦截"
+   },
+   "options_rule_always_skip": {
+      "description": "站点规则操作：始终不拦截下载",
+      "message": "始终跳过"
+   },
+   "options_rule_use_global": {
+      "description": "站点规则操作：遵循全局设置",
+      "message": "使用全局设置"
+   },
+   "options_rules_empty": {
+      "description": "无站点规则时的占位提示",
+      "message": "未配置规则。"
+   },
+   "options_save": {
+      "description": "操作栏保存按钮",
+      "message": "保存"
+   },
+   "options_save_error": {
+      "description": "保存失败的提示",
+      "message": "保存设置失败"
+   },
+   "options_save_success": {
+      "description": "保存成功的提示",
+      "message": "设置已保存"
+   },
+   "options_scope_browser_downloads_label": {
+      "description": "Label for the browser download interception scope toggle.",
+      "message": "常规下载（HTTP / HTTPS / FTP / Torrent）"
+   },
+   "options_scope_ed2k_label": {
+      "description": "Label for the ED2K link interception scope toggle.",
+      "message": "ED2K 链接（ed2k:）"
+   },
+   "options_scope_incognito_hint": {
+      "description": "Hint under the private-window download interception toggle.",
+      "message": "隐私窗口中的下载会交给 Rayburst，并出现在其任务列表和历史记录中。浏览器还需允许此扩展在隐私窗口中运行。"
+   },
+   "options_scope_incognito_label": {
+      "description": "Label for the private-window download interception toggle.",
+      "message": "隐私窗口中的下载"
+   },
+   "options_scope_magnet_label": {
+      "description": "Label for the magnet link interception scope toggle.",
+      "message": "磁力链接（magnet:）"
+   },
+   "options_scope_other_extensions_hint": {
+      "description": "Hint under the other-extension download interception toggle.",
+      "message": "例如由链接解析类扩展发起的下载。Rayburst 确认能获取同一文件后才会接管。"
+   },
+   "options_scope_other_extensions_label": {
+      "description": "Label for the toggle that takes over downloads other extensions start.",
+      "message": "其他扩展发起的下载"
+   },
+   "options_scope_thunder_label": {
+      "description": "Label for the Thunder link interception scope toggle.",
+      "message": "迅雷链接（thunder:）"
+   },
+   "options_seconds_suffix": {
+      "description": "Seconds unit suffix",
+      "message": "秒"
+   },
+   "options_section_appearance": {
+      "description": "主题设置区域",
+      "message": "外观"
+   },
+   "options_section_behavior": {
+      "description": "Settings section for download interception behavior",
+      "message": "下载"
+   },
+   "options_section_connection": {
+      "description": "Settings section for API connection",
+      "message": "连接"
+   },
+   "options_section_diagnostics": {
+      "description": "诊断事件日志区域",
+      "message": "诊断"
+   },
+   "options_section_language": {
+      "description": "界面语言设置区域",
+      "message": "语言"
+   },
+   "options_section_maintenance": {
+      "description": "Settings section for maintenance actions.",
+      "message": "维护"
+   },
+   "options_section_rules": {
+      "description": "Settings section for download routing rules",
+      "message": "规则"
+   },
+   "options_settings_backup_export": {
+      "description": "Button to export settings backup.",
+      "message": "导出设置"
+   },
+   "options_settings_backup_export_error": {
+      "description": "Toast shown when settings backup export fails.",
+      "message": "备份导出失败"
+   },
+   "options_settings_backup_exported": {
+      "description": "Toast shown after settings backup export starts.",
+      "message": "备份已导出"
+   },
+   "options_settings_backup_import": {
+      "description": "Button to import settings backup.",
+      "message": "导入设置"
+   },
+   "options_settings_backup_imported": {
+      "description": "Toast shown after settings backup is staged for saving.",
+      "message": "设置已导入，请检查后保存。"
+   },
+   "options_settings_backup_invalid": {
+      "description": "Toast shown when selected settings backup is invalid.",
+      "message": "备份文件无效"
+   },
+   "options_settings_backup_title": {
+      "description": "Maintenance section title for settings backup.",
+      "message": "设置备份"
+   },
+   "options_show_popup_after_handoff_label": {
+      "message": "发送到 Rayburst 后显示弹出窗口"
+   },
+   "options_site_rules_label": {
+      "description": "Subsection label for per-site download rules.",
+      "message": "站点规则"
+   },
+   "options_test_connection": {
+      "description": "Button to test the API connection",
+      "message": "测试连接"
+   },
+   "options_testing_connection": {
+      "description": "测试连接时的按钮文字",
+      "message": "测试中..."
+   },
+   "options_theme_dark": {
+      "description": "主题选项：深色模式",
+      "message": "深色"
+   },
+   "options_theme_light": {
+      "description": "主题选项：浅色模式",
+      "message": "浅色"
+   },
+   "options_theme_system": {
+      "description": "主题选项：跟随系统偏好",
+      "message": "跟随系统"
+   },
+   "options_website": {
+      "message": "官网"
+   },
+   "popup_action_launch": {
+      "description": "断连时启动桌面应用的按钮",
+      "message": "启动 Rayburst"
+   },
+   "popup_action_launch_link": {
+      "description": "Popup button: allow starting the desktop through its link and retry",
+      "message": "通过链接启动"
+   },
+   "popup_action_open": {
+      "description": "已连接时聚焦桌面应用的按钮",
+      "message": "打开 Rayburst"
+   },
+   "popup_action_pause_all": {
+      "description": "暂停所有活跃下载的按钮",
+      "message": "全部暂停"
+   },
+   "popup_action_resume_all": {
+      "description": "恢复所有暂停下载的按钮",
+      "message": "全部继续"
+   },
+   "popup_action_retry": {
+      "description": "Popup action to retry desktop launch",
+      "message": "重试"
+   },
+   "popup_action_settings": {
+      "description": "打开设置页的按钮",
+      "message": "设置"
+   },
+   "popup_error_auth": {
+      "description": "Popup banner title when API secret is incorrect",
+      "message": "API 密钥不匹配"
+   },
+   "popup_error_auth_hint": {
+      "description": "Popup banner hint for API auth error",
+      "message": "请检查设置中的 API 密钥是否与 Rayburst 配置一致。"
+   },
+   "popup_error_timeout": {
+      "description": "Popup banner title when API connection times out",
+      "message": "连接超时"
+   },
+   "popup_error_timeout_hint": {
+      "description": "Popup banner hint for timeout error, $1 = port number",
+      "message": "请检查网络或防火墙设置。API 端口：$1",
+      "placeholders": {
+         "1": {
+            "content": "$1",
+            "example": "29110"
+         }
+      }
+   },
+   "popup_error_unreachable": {
+      "description": "Error message when API is unreachable",
+      "message": "无法连接到 Rayburst"
+   },
+   "popup_error_unreachable_hint": {
+      "description": "Popup banner hint for unreachable error, $1 = port number",
+      "message": "请确保 Rayburst 正在运行。API 端口：$1",
+      "placeholders": {
+         "1": {
+            "content": "$1",
+            "example": "29110"
+         }
+      }
+   },
+   "popup_launch_failed_hint": {
+      "description": "Popup launch failure guidance",
+      "message": "请确认 Rayburst 已安装，且 API 设置正确。"
+   },
+   "popup_launch_failed_title": {
+      "description": "Popup launch failure title",
+      "message": "无法启动 Rayburst"
+   },
+   "popup_launch_link_hint": {
+      "description": "Popup launch failure guidance when the desktop could not be started at all",
+      "message": "可以改由浏览器通过链接启动 Rayburst。"
+   },
+   "popup_launching_hint": {
+      "description": "Popup launch progress description",
+      "message": "正在等待桌面端就绪…"
+   },
+   "popup_launching_title": {
+      "description": "Popup launch progress title",
+      "message": "正在启动 Rayburst"
+   },
+   "popup_site_allow": {
+      "message": "在此网站启用"
+   },
+   "popup_site_exclude": {
+      "message": "排除此网站"
+   },
+   "popup_site_rules": {
+      "message": "当前网站"
+   },
+   "popup_stat_active": {
+      "description": "Task count label: currently downloading",
+      "message": "活跃"
+   },
+   "popup_stat_stopped": {
+      "description": "Task count label: completed or stopped",
+      "message": "完成"
+   },
+   "popup_stat_waiting": {
+      "description": "Task count label: queued for download",
+      "message": "等待"
+   },
+   "popup_status_checking": {
+      "description": "Connection status while the desktop check is pending",
+      "message": "检查中"
+   },
+   "popup_status_connected": {
+      "description": "Connection status badge when API is reachable",
+      "message": "已连接"
+   },
+   "popup_status_disconnected": {
+      "description": "Connection status badge when API is unreachable",
+      "message": "未连接"
+   },
+   "popup_status_launching": {
+      "description": "Popup status while the desktop app is starting",
+      "message": "启动中"
+   },
+   "popup_task_failed": {
+      "description": "Popup task list: failed task without a message",
+      "message": "失败"
+   },
+   "popup_task_pause": {
+      "description": "Popup task list: pause button",
+      "message": "暂停"
+   },
+   "popup_task_paused": {
+      "description": "Popup task list: paused task",
+      "message": "已暂停"
+   },
+   "popup_task_resume": {
+      "description": "Popup task list: resume button",
+      "message": "继续"
+   },
+   "popup_task_reveal": {
+      "description": "Popup task list: show the finished file in its folder",
+      "message": "在文件夹中显示"
+   },
+   "popup_task_waiting": {
+      "description": "Popup task list: queued task",
+      "message": "等待中"
+   },
+   "popup_tasks_empty": {
+      "description": "Popup task list: nothing to show",
+      "message": "还没有下载"
+   },
+   "popup_toggle_disabled": {
+      "description": "Label next to the interception toggle when inactive",
+      "message": "已暂停"
+   },
+   "popup_toggle_enabled": {
+      "description": "Label next to the interception toggle when active",
+      "message": "接管中"
+   },
+   "resources_all": {
+      "message": "全部"
+   },
+   "resources_auto": {
+      "message": "自动下载新发现的资源"
+   },
+   "resources_cache": {
+      "message": "捕获媒体缓存"
+   },
+   "resources_cache_hint": {
+      "message": "边播放边保存页面缓冲的媒体"
+   },
+   "resources_controls": {
+      "message": "播放器控制"
+   },
+   "resources_copy": {
+      "message": "复制"
+   },
+   "resources_current": {
+      "message": "当前页面"
+   },
+   "resources_deep": {
+      "message": "深度搜索"
+   },
+   "resources_deep_hint": {
+      "message": "找出页面隐藏的视频流"
+   },
+   "resources_end_time": {
+      "message": "终点（0 表示末尾）"
+   },
+   "resources_expand": {
+      "message": "打开工作区"
+   },
+   "resources_fullscreen": {
+      "message": "全屏"
+   },
+   "resources_import": {
+      "message": "添加资源"
+   },
+   "resources_invert": {
+      "message": "反选"
+   },
+   "resources_key": {
+      "message": "AES-128 密钥"
+   },
+   "resources_kind_collection": {
+      "message": "组合媒体"
+   },
+   "resources_kind_embedded": {
+      "message": "来源"
+   },
+   "resources_kind_file": {
+      "message": "原始文件"
+   },
+   "resources_kind_fragment": {
+      "message": "分片"
+   },
+   "resources_kind_image": {
+      "message": "图片"
+   },
+   "resources_kind_json": {
+      "message": "JSON"
+   },
+   "resources_kind_subtitle": {
+      "message": "字幕"
+   },
+   "resources_loop": {
+      "message": "循环"
+   },
+   "resources_manifest": {
+      "message": "清单或分片地址"
+   },
+   "resources_merge": {
+      "message": "合并音视频"
+   },
+   "resources_mobile": {
+      "message": "使用移动端 User-Agent"
+   },
+   "resources_mute": {
+      "message": "静音"
+   },
+   "resources_name": {
+      "message": "文件名"
+   },
+   "resources_no_player": {
+      "message": "此页面暂无播放器。"
+   },
+   "resources_open_file": {
+      "message": "打开文件"
+   },
+   "resources_other": {
+      "message": "所有页面"
+   },
+   "resources_pause": {
+      "message": "暂停"
+   },
+   "resources_pip": {
+      "message": "PiP"
+   },
+   "resources_play": {
+      "message": "播放"
+   },
+   "resources_preserve": {
+      "message": "跳转后保留资源"
+   },
+   "resources_preview": {
+      "message": "预览"
+   },
+   "resources_preview_unavailable": {
+      "message": "无法预览，资源仍可能可以下载。"
+   },
+   "resources_reload": {
+      "message": "刷新页面，从头捕获"
+   },
+   "resources_screenshot": {
+      "message": "保存截图"
+   },
+   "resources_select_all": {
+      "message": "全选"
+   },
+   "resources_sequence": {
+      "message": "合并分片"
+   },
+   "resources_sidebar": {
+      "message": "打开侧栏"
+   },
+   "resources_size": {
+      "message": "大小"
+   },
+   "resources_sort": {
+      "message": "排序"
+   },
+   "resources_speed": {
+      "message": "速度"
+   },
+   "resources_start": {
+      "message": "开始"
+   },
+   "resources_start_time": {
+      "message": "起点（秒）"
+   },
+   "resources_stop": {
+      "message": "停止"
+   },
+   "resources_test_keys": {
+      "message": "验证发现的密钥"
+   },
+   "resources_time": {
+      "message": "时间"
+   },
+   "resources_tools": {
+      "message": "媒体工具"
+   },
+   "resources_type": {
+      "message": "类型"
+   },
+   "resources_url": {
+      "message": "URL"
+   },
+   "resources_video": {
+      "message": "开始录制"
+   },
+   "resources_video_hint": {
+      "message": "录下正在播放的画面"
+   },
+   "resources_volume": {
+      "message": "音量"
+   },
+   "sniffer_page_count": {
+      "description": "Resource count for the current browser tab; $1 is the full count",
+      "message": "当前网页资源：$1 条"
+   },
+   "sniffer_results": {
+      "description": "Filtered resources in the selected scope; $1 is visible, $2 is total",
+      "message": "显示 $1 / $2 条资源"
+   },
+   "sniffer_tab": {
+      "description": "Navigation label for discovering page resources",
+      "message": "嗅探"
+   }
+}

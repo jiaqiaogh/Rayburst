@@ -1,0 +1,1239 @@
+{
+   "brand_tagline": {
+      "description": "Localized Rayburst Connect brand slogan",
+      "message": "重新定義瀏覽器配套擴充功能"
+   },
+   "connection_check_again": {
+      "message": "重新檢查"
+   },
+   "connection_get_rayburst": {
+      "message": "取得 Rayburst"
+   },
+   "connection_legacy_dismiss": {
+      "description": "Accessible label of the button that closes the popup update notice",
+      "message": "關閉"
+   },
+   "connection_legacy_hint": {
+      "description": "Shown while connected to an older desktop, $1 = its name and version",
+      "message": "目前連線的 $1 是舊版，部分功能無法使用。",
+      "placeholders": {
+         "1": {
+            "content": "$1",
+            "example": "Motrix Next 3.9.9"
+         }
+      }
+   },
+   "connection_legacy_title": {
+      "description": "Title of the update notice shown while connected to an older desktop",
+      "message": "建議更新到新版 Rayburst"
+   },
+   "connection_unsupported_title": {
+      "message": "不支援此桌面版本"
+   },
+   "connection_upgrade_hint": {
+      "message": "請安裝新版 Rayburst 後重新連線。"
+   },
+   "context_menu_download": {
+      "description": "Context menu item for downloading a link with Rayburst",
+      "message": "使用 Rayburst 下載"
+   },
+   "error_api_auth": {
+      "description": "Error when the API secret does not match",
+      "message": "API 密鑰不正確"
+   },
+   "error_api_timeout": {
+      "description": "Error when the API connection times out",
+      "message": "連線逾時"
+   },
+   "error_api_unreachable": {
+      "description": "Error when the API endpoint is unreachable",
+      "message": "無法連接到 Rayburst"
+   },
+   "error_engine_hint": {
+      "message": "請開啟 Rayburst 檢查引擎，然後重新連線。"
+   },
+   "error_engine_starting": {
+      "message": "Rayburst 引擎正在啟動"
+   },
+   "error_engine_unavailable": {
+      "message": "Rayburst 引擎無法使用"
+   },
+   "error_unknown": {
+      "description": "Fallback error message",
+      "message": "發生未知錯誤"
+   },
+   "ext_description": {
+      "description": "Extension description shown in browser and web store",
+      "message": "將下載與找到的媒體傳送至 Rayburst，支援網頁嗅探、預覽與擷取工具。"
+   },
+   "ext_name": {
+      "description": "Extension display name",
+      "message": "Rayburst Connect"
+   },
+   "media_ambiguous": {
+      "description": "Media discovery: ambiguous",
+      "message": "這些來源無法精確對應到播放器，請確認後下載。"
+   },
+   "media_audio": {
+      "description": "Media discovery: audio",
+      "message": "音軌"
+   },
+   "media_auth": {
+      "description": "Media discovery: auth",
+      "message": "請檢查來源登入狀態、請求轉送或桌面 API 金鑰。"
+   },
+   "media_back": {
+      "description": "Media discovery: back",
+      "message": "返回來源清單"
+   },
+   "media_cancel": {
+      "description": "Media discovery: cancel",
+      "message": "取消"
+   },
+   "media_cancelled": {
+      "description": "Media discovery: cancelled",
+      "message": "已取消探測。"
+   },
+   "media_cancelling": {
+      "description": "Media discovery: cancelling",
+      "message": "正在取消探測…"
+   },
+   "media_clear": {
+      "description": "Media discovery: clear",
+      "message": "清空來源"
+   },
+   "media_complete_video": {
+      "description": "Media discovery: separate video and audio track files listed as one video",
+      "message": "完整影片"
+   },
+   "media_confirming": {
+      "description": "Media discovery: confirming",
+      "message": "正在確認下載…"
+   },
+   "media_connection": {
+      "description": "Media discovery: connection",
+      "message": "請啟動 Rayburst 並檢查連線設定。"
+   },
+   "media_disable_site": {
+      "description": "Media discovery: disable site",
+      "message": "在此網站停用"
+   },
+   "media_discover": {
+      "description": "Media discovery: discover",
+      "message": "偵測網頁媒體"
+   },
+   "media_download": {
+      "description": "Media discovery: download",
+      "message": "下載"
+   },
+   "media_downloads": {
+      "description": "Media discovery: downloads",
+      "message": "下載"
+   },
+   "media_duration_unknown": {
+      "description": "Media discovery: duration unknown",
+      "message": "時長未知"
+   },
+   "media_enable_site": {
+      "description": "Media discovery: enable site",
+      "message": "在此網站啟用"
+   },
+   "media_excluded": {
+      "description": "Media discovery: excluded",
+      "message": "此網站已停用媒體偵測。"
+   },
+   "media_excluded_sites": {
+      "description": "Media discovery: excluded sites",
+      "message": "已停用的媒體網站"
+   },
+   "media_expired": {
+      "description": "Media discovery: expired",
+      "message": "來源或探測已過期，請播放媒體後重新探測。"
+   },
+   "media_failed": {
+      "description": "Media discovery: failed",
+      "message": "操作失敗，請重試以確認狀態。"
+   },
+   "media_filter": {
+      "description": "Media discovery: filter",
+      "message": "篩選來源"
+   },
+   "media_format": {
+      "description": "Media discovery: format",
+      "message": "輸出格式"
+   },
+   "media_hint": {
+      "description": "Media discovery: hint",
+      "message": "播放影片或音訊，自動偵測媒體來源。"
+   },
+   "media_includes_audio": {
+      "description": "Media discovery: includes audio",
+      "message": "包含音訊"
+   },
+   "media_inspect": {
+      "description": "Media discovery: inspect",
+      "message": "探測格式"
+   },
+   "media_inspect_hint": {
+      "description": "Media discovery: inspect hint",
+      "message": "先探測格式，確認後再下載。"
+   },
+   "media_invalid": {
+      "description": "Media discovery: invalid",
+      "message": "請選擇支援的音視訊軌道、格式與時長組合。"
+   },
+   "media_live": {
+      "description": "Media discovery: live",
+      "message": "直播錄製"
+   },
+   "media_loading": {
+      "description": "Media discovery: loading",
+      "message": "正在探測媒體…"
+   },
+   "media_no_audio": {
+      "description": "Media discovery: no audio",
+      "message": "不含音訊"
+   },
+   "media_no_subtitles": {
+      "description": "Media discovery: no subtitles",
+      "message": "不含字幕"
+   },
+   "media_no_video": {
+      "description": "Media discovery: no video",
+      "message": "不含影片"
+   },
+   "media_none": {
+      "description": "Media discovery: none",
+      "message": "尚未找到媒體來源。"
+   },
+   "media_open_page": {
+      "description": "Media discovery: open page",
+      "message": "開啟網頁即可偵測媒體。"
+   },
+   "media_options": {
+      "description": "Media discovery: options",
+      "message": "媒體選項"
+   },
+   "media_original": {
+      "description": "Media discovery: original",
+      "message": "原始檔案"
+   },
+   "media_paused": {
+      "description": "Media discovery: paused",
+      "message": "媒體偵測已暫停。"
+   },
+   "media_ready": {
+      "description": "Media discovery: ready",
+      "message": "格式已就緒"
+   },
+   "media_record": {
+      "description": "Media discovery: record",
+      "message": "開始錄製"
+   },
+   "media_record_hint": {
+      "description": "Media discovery: record hint",
+      "message": "設為零會持續錄製，直到在 Rayburst 中結束錄製。"
+   },
+   "media_record_limit": {
+      "description": "Media discovery: record limit",
+      "message": "錄製時限（秒）"
+   },
+   "media_retry": {
+      "description": "Media discovery: retry",
+      "message": "重試"
+   },
+   "media_scan": {
+      "description": "Media discovery: scan",
+      "message": "掃描頁面"
+   },
+   "media_settings_action": {
+      "message": "操作"
+   },
+   "media_settings_any_size": {
+      "message": "不限大小"
+   },
+   "media_settings_autosave": {
+      "message": "變更會自動儲存。"
+   },
+   "media_settings_behavior": {
+      "message": "行為"
+   },
+   "media_settings_between": {
+      "message": "範圍"
+   },
+   "media_settings_capture": {
+      "message": "擷取"
+   },
+   "media_settings_capture_hint": {
+      "message": "擷取篩選不影響清單內資源的下載。"
+   },
+   "media_settings_close_preview": {
+      "message": "關閉預覽"
+   },
+   "media_settings_deep": {
+      "message": "一律開啟深度搜尋"
+   },
+   "media_settings_deep_hint": {
+      "message": "重新整理頁面後生效，可能影響播放。"
+   },
+   "media_settings_edit": {
+      "message": "編輯"
+   },
+   "media_settings_enabled": {
+      "message": "啟用"
+   },
+   "media_settings_exclude": {
+      "message": "排除所列網站"
+   },
+   "media_settings_flags": {
+      "message": "正規表示式旗標"
+   },
+   "media_settings_group": {
+      "message": "URL 擷取群組（0：原始網址）"
+   },
+   "media_settings_ignore": {
+      "message": "忽略"
+   },
+   "media_settings_include": {
+      "message": "僅啟用所列網站"
+   },
+   "media_settings_invalid_rule": {
+      "message": "請檢查語法、數值和重複類型。"
+   },
+   "media_settings_name_from": {
+      "message": "嗅探檔案命名"
+   },
+   "media_settings_name_from_file": {
+      "message": "檔名"
+   },
+   "media_settings_name_from_title": {
+      "message": "網頁標題"
+   },
+   "media_settings_newest": {
+      "message": "最新優先"
+   },
+   "media_settings_no_match": {
+      "message": "未符合"
+   },
+   "media_settings_pattern": {
+      "message": "運算式"
+   },
+   "media_settings_quick": {
+      "message": "快速下載"
+   },
+   "media_settings_quick_hint": {
+      "message": "有多個選項時先選擇畫質和音軌。"
+   },
+   "media_settings_regex": {
+      "message": "正規表示式"
+   },
+   "media_settings_regex_hint": {
+      "message": "優先採用首條符合規則，覆蓋類型規則。"
+   },
+   "media_settings_remove": {
+      "message": "移除"
+   },
+   "media_settings_restore": {
+      "message": "還原媒體預設設定"
+   },
+   "media_settings_restore_hint": {
+      "message": "僅重設媒體設定？連線設定保持不變。"
+   },
+   "media_settings_test_url": {
+      "message": "測試網址"
+   },
+   "media_settings_title": {
+      "message": "嗅探設定"
+   },
+   "media_settings_upper": {
+      "message": "上限"
+   },
+   "media_size_unknown": {
+      "description": "Media discovery: size unknown",
+      "message": "大小未知"
+   },
+   "media_source": {
+      "description": "Media discovery: source",
+      "message": "來源"
+   },
+   "media_sources": {
+      "description": "Media discovery: sources",
+      "message": "媒體來源"
+   },
+   "media_submitted": {
+      "description": "Media discovery: submitted",
+      "message": "已在 Rayburst 中建立下載。"
+   },
+   "media_subtitles": {
+      "description": "Media discovery: subtitles",
+      "message": "字幕"
+   },
+   "media_track_files": {
+      "description": "Media discovery: shows or hides the track files of a complete video",
+      "message": "軌道檔案"
+   },
+   "media_tracks": {
+      "description": "Media discovery: number of track files in a complete video; $1 is the count",
+      "message": "$1 個軌道"
+   },
+   "media_unavailable": {
+      "description": "Media discovery: unavailable",
+      "message": "此版本的桌面端無法下載串流媒體，請安裝新版 Rayburst。"
+   },
+   "media_unsupported": {
+      "description": "Media discovery: unsupported",
+      "message": "不支援此媒體或請求方式。"
+   },
+   "media_video": {
+      "description": "Media discovery: video",
+      "message": "影片畫質"
+   },
+   "media_waiting": {
+      "description": "Media discovery: waiting",
+      "message": "已找到播放器，等待媒體來源。"
+   },
+   "notification_desktop_link_body": {
+      "description": "Notification body after an unattended start failed; clicking opens the settings",
+      "message": "點擊開啟「透過瀏覽器連結啟動 Rayburst」。"
+   },
+   "notification_desktop_unreachable_body": {
+      "message": "Rayburst 未及時回應，此下載已交由瀏覽器完成。"
+   },
+   "notification_desktop_unreachable_title": {
+      "message": "已在瀏覽器中下載"
+   },
+   "notification_duplicate_guard_body": {
+      "description": "Notification body shown when a duplicate download is blocked.",
+      "message": "重複請求已跳過"
+   },
+   "notification_duplicate_guard_title": {
+      "description": "Notification title shown when a duplicate download is blocked.",
+      "message": "任務已提交"
+   },
+   "options_add_rule": {
+      "description": "Button to add a new site rule",
+      "message": "新增規則"
+   },
+   "options_alt_click_bypass_label": {
+      "description": "Setting: holding Alt while clicking a link lets the browser download it",
+      "message": "按住 Alt 點擊時用瀏覽器下載"
+   },
+   "options_api_host_invalid": {
+      "message": "請輸入主機名稱或 IP 位址，不要包含 http:// 或連接埠。"
+   },
+   "options_api_host_label": {
+      "message": "主機"
+   },
+   "options_api_host_remote_hint": {
+      "message": "下載會連同 Cookie 與登入資訊一起傳送到該位址那台電腦上的 Rayburst，請只在可信任的網路中使用。需在那台電腦的 Rayburst 中開啟「允許遠端存取」並設定 API 密鑰。"
+   },
+   "options_api_port_label": {
+      "description": "Label for the API port input",
+      "message": "API 端口"
+   },
+   "options_api_secret_label": {
+      "description": "Label for the API secret input",
+      "message": "API 密鑰"
+   },
+   "options_api_secret_placeholder": {
+      "description": "Placeholder text for API secret input",
+      "message": "從桌面應用程式貼上"
+   },
+   "options_changes_indicator": {
+      "description": "Indicator text showing there are unsaved modifications",
+      "message": "未儲存的變更"
+   },
+   "options_color_scheme": {
+      "description": "Label for the color scheme picker",
+      "message": "色彩方案"
+   },
+   "options_color_scheme_amber": {
+      "description": "Amber Gold color scheme",
+      "message": "琥珀金"
+   },
+   "options_color_scheme_coral": {
+      "description": "Coral Orange color scheme",
+      "message": "珊瑚橘"
+   },
+   "options_color_scheme_evergreen": {
+      "description": "Evergreen color scheme",
+      "message": "常青綠"
+   },
+   "options_color_scheme_glacier": {
+      "description": "Glacier Cyan color scheme",
+      "message": "冰川青"
+   },
+   "options_color_scheme_graphite": {
+      "description": "Graphite Grey color scheme",
+      "message": "石墨灰"
+   },
+   "options_color_scheme_mint": {
+      "description": "Mint Green color scheme",
+      "message": "薄荷綠"
+   },
+   "options_color_scheme_rayburst": {
+      "message": "Rayburst"
+   },
+   "options_color_scheme_rose": {
+      "description": "Rose Red color scheme",
+      "message": "玫瑰紅"
+   },
+   "options_color_scheme_sakura": {
+      "description": "Sakura Pink color scheme",
+      "message": "櫻花粉"
+   },
+   "options_color_scheme_space": {
+      "description": "Space Blue color scheme",
+      "message": "太空藍"
+   },
+   "options_connection_success_motrix": {
+      "description": "Connection status when Motrix Next answered",
+      "message": "已連接 · Motrix Next"
+   },
+   "options_connection_success_prefix": {
+      "description": "Prefix for successful connection status",
+      "message": "已連接 · Rayburst"
+   },
+   "options_desktop_open_link_label": {
+      "description": "Setting: start the desktop by opening its link in a tab instead of Native Messaging",
+      "message": "透過瀏覽器連結啟動 Rayburst（舊方式）"
+   },
+   "options_desktop_startup_timeout_label": {
+      "description": "Desktop startup timeout label",
+      "message": "啟動逾時"
+   },
+   "options_desktop_unavailable_browser": {
+      "description": "Browser fallback option",
+      "message": "使用瀏覽器"
+   },
+   "options_desktop_unavailable_label": {
+      "description": "Unavailable desktop behavior label",
+      "message": "Rayburst 無法使用時"
+   },
+   "options_desktop_unavailable_launch": {
+      "description": "Launch desktop option",
+      "message": "啟動 Rayburst"
+   },
+   "options_diagnostics_clear": {
+      "description": "Button to clear diagnostic log",
+      "message": "清除記錄"
+   },
+   "options_diagnostics_clear_confirm": {
+      "description": "Second-click confirmation label for clearing diagnostic logs",
+      "message": "確認清除"
+   },
+   "options_diagnostics_clear_error": {
+      "description": "Error shown when diagnostic events cannot be cleared",
+      "message": "無法清除診斷事件"
+   },
+   "options_diagnostics_column_event": {
+      "description": "Diagnostic table column heading for event code",
+      "message": "事件"
+   },
+   "options_diagnostics_column_level": {
+      "description": "Diagnostic table column heading for severity level",
+      "message": "層級"
+   },
+   "options_diagnostics_column_message": {
+      "description": "Diagnostic table column heading for event message",
+      "message": "訊息"
+   },
+   "options_diagnostics_column_time": {
+      "description": "Diagnostic table column heading for event time",
+      "message": "時間"
+   },
+   "options_diagnostics_details_context": {
+      "description": "Heading for diagnostic event context fields",
+      "message": "上下文"
+   },
+   "options_diagnostics_details_message": {
+      "description": "Heading for the diagnostic event message",
+      "message": "訊息"
+   },
+   "options_diagnostics_details_title": {
+      "description": "Title of the diagnostic event details drawer",
+      "message": "事件詳細資料"
+   },
+   "options_diagnostics_empty": {
+      "description": "Placeholder when diagnostic log is empty",
+      "message": "沒有診斷事件。"
+   },
+   "options_diagnostics_entries_suffix": {
+      "description": "Unit suffix for the diagnostic log entry limit input",
+      "message": "筆"
+   },
+   "options_diagnostics_export": {
+      "description": "Button to export full diagnostic report as JSON file",
+      "message": "匯出診斷報告"
+   },
+   "options_diagnostics_export_error": {
+      "description": "Error shown when the diagnostic report cannot be exported",
+      "message": "無法匯出診斷報告"
+   },
+   "options_diagnostics_filter_all": {
+      "description": "Filter label for all diagnostic levels",
+      "message": "全部"
+   },
+   "options_diagnostics_filter_code": {
+      "description": "Placeholder for the diagnostic event type filter",
+      "message": "事件類型"
+   },
+   "options_diagnostics_filter_error": {
+      "description": "Filter label for error diagnostic events",
+      "message": "錯誤"
+   },
+   "options_diagnostics_filter_info": {
+      "description": "Filter label for informational diagnostic events",
+      "message": "資訊"
+   },
+   "options_diagnostics_filter_warning": {
+      "description": "Filter label for warning diagnostic events",
+      "message": "警告"
+   },
+   "options_diagnostics_log_entry_limit": {
+      "description": "Label for the maximum number of diagnostic log entries retained locally",
+      "message": "日誌條目上限"
+   },
+   "options_diagnostics_pagination": {
+      "description": "Diagnostic table pagination summary with visible range, filtered total, and retention limit",
+      "message": "$RANGE$ / $TOTAL$ · 最多 $MAX$ 筆",
+      "placeholders": {
+         "MAX": {
+            "content": "$3",
+            "example": "100"
+         },
+         "RANGE": {
+            "content": "$1",
+            "example": "1–10"
+         },
+         "TOTAL": {
+            "content": "$2",
+            "example": "37"
+         }
+      }
+   },
+   "options_diagnostics_view_details": {
+      "description": "Accessible label for opening diagnostic event details",
+      "message": "檢視事件詳細資料"
+   },
+   "options_discard": {
+      "description": "Discard button in action bar",
+      "message": "捨棄"
+   },
+   "options_discard_success": {
+      "description": "Toast after discarding unsaved settings changes",
+      "message": "已還原變更"
+   },
+   "options_download_handling_section_label": {
+      "description": "Subsection label for browser and desktop download handling settings.",
+      "message": "下載處理"
+   },
+   "options_duplicate_guard_label": {
+      "description": "Label for the duplicate download guard setting.",
+      "message": "重複下載攔截"
+   },
+   "options_duplicate_guard_window_label": {
+      "description": "Label for the duplicate download guard time window input.",
+      "message": "攔截間隔"
+   },
+   "options_enabled_label": {
+      "description": "Toggle label for enabling/disabling download interception",
+      "message": "啟用下載攔截"
+   },
+   "options_factory_reset_button": {
+      "description": "Button to stage a full settings reset.",
+      "message": "恢復預設設定"
+   },
+   "options_factory_reset_confirm": {
+      "description": "Second-click confirmation label for the reset button.",
+      "message": "再次點擊恢復"
+   },
+   "options_factory_reset_ready": {
+      "description": "Toast shown after default settings are staged for saving.",
+      "message": "預設值待儲存"
+   },
+   "options_file_extension_action_intercept": {
+      "description": "Option label for routing a matched extension to Rayburst.",
+      "message": "移交 Rayburst"
+   },
+   "options_file_extension_action_skip": {
+      "description": "Option label for leaving a matched extension in the browser.",
+      "message": "使用瀏覽器"
+   },
+   "options_file_extension_list_label": {
+      "description": "Label for the file extension list input.",
+      "message": "副檔名"
+   },
+   "options_file_extension_list_placeholder": {
+      "description": "Placeholder for the file extension list input.",
+      "message": "新增副檔名"
+   },
+   "options_file_extension_listed_action_label": {
+      "description": "Label for the action selector applied to listed file extensions.",
+      "message": "指定副檔名"
+   },
+   "options_file_extension_rule_label": {
+      "description": "Label for the file extension rule toggle.",
+      "message": "檔案副檔名規則"
+   },
+   "options_file_extension_unknown_action_label": {
+      "description": "Label for the action selector applied when no file extension is detected.",
+      "message": "未知副檔名"
+   },
+   "options_footer": {
+      "description": "Footer text with version number",
+      "message": "Rayburst Connect v$version$",
+      "placeholders": {
+         "version": {
+            "content": "$1"
+         }
+      }
+   },
+   "options_forward_cookies_label": {
+      "description": "Label for the cookie forwarding setting.",
+      "message": "轉送 Cookie"
+   },
+   "options_forward_request_headers_label": {
+      "description": "Label for the request header forwarding setting.",
+      "message": "轉發請求標頭"
+   },
+   "options_header_subtitle": {
+      "description": "Options page header subtitle",
+      "message": "擴充功能設定"
+   },
+   "options_header_title": {
+      "description": "Options page header title",
+      "message": "Rayburst Connect"
+   },
+   "options_hide_download_bar_label": {
+      "description": "Label for the optional browser download bar hiding setting.",
+      "message": "隱藏瀏覽器下載列"
+   },
+   "options_locale_auto": {
+      "description": "Language option: follow browser language",
+      "message": "自動"
+   },
+   "options_locale_auto_desc": {
+      "description": "Description for auto language option",
+      "message": "跟隨瀏覽器語言"
+   },
+   "options_min_size_label": {
+      "description": "Label for the minimum file size setting.",
+      "message": "小檔案過濾"
+   },
+   "options_min_size_unknown_intercept": {
+      "description": "Option label for routing unknown-size downloads to Rayburst.",
+      "message": "移交 Rayburst"
+   },
+   "options_min_size_unknown_label": {
+      "description": "Label for the unknown file size behavior selector.",
+      "message": "大小未知時"
+   },
+   "options_min_size_unknown_skip": {
+      "description": "Option label for leaving unknown-size downloads in the browser.",
+      "message": "移交瀏覽器"
+   },
+   "options_min_size_value_label": {
+      "description": "Label for the minimum file size numeric input.",
+      "message": "檔案小於"
+   },
+   "options_permission_cookies_denied": {
+      "description": "Toast shown when cookie forwarding permissions are unavailable.",
+      "message": "請授予 Cookie 與網站權限，以將 Cookie 轉送至 Rayburst。"
+   },
+   "options_permission_download_ui_denied": {
+      "description": "Toast shown when the optional downloads.ui permission is denied.",
+      "message": "請授予下載介面權限以隱藏瀏覽器下載列。"
+   },
+   "options_privacy_section_label": {
+      "description": "Subsection label for privacy-related download forwarding settings.",
+      "message": "隱私"
+   },
+   "options_rule_always_intercept": {
+      "description": "Site rule action: always intercept downloads",
+      "message": "始終攔截"
+   },
+   "options_rule_always_skip": {
+      "description": "Site rule action: never intercept downloads",
+      "message": "始終略過"
+   },
+   "options_rule_use_global": {
+      "description": "Site rule action: follow the global setting",
+      "message": "使用全域設定"
+   },
+   "options_rules_empty": {
+      "description": "Placeholder when no site rules exist",
+      "message": "尚未設定規則。"
+   },
+   "options_save": {
+      "description": "Save button in action bar",
+      "message": "儲存"
+   },
+   "options_save_error": {
+      "description": "Toast when saving settings fails",
+      "message": "儲存設定失敗"
+   },
+   "options_save_success": {
+      "description": "Toast after saving settings successfully",
+      "message": "設定已儲存"
+   },
+   "options_scope_browser_downloads_label": {
+      "description": "Label for the browser download interception scope toggle.",
+      "message": "常規下載（HTTP / HTTPS / FTP / Torrent）"
+   },
+   "options_scope_ed2k_label": {
+      "description": "Label for the ED2K link interception scope toggle.",
+      "message": "ED2K 連結（ed2k:）"
+   },
+   "options_scope_incognito_hint": {
+      "description": "Hint under the private-window download interception toggle.",
+      "message": "私密視窗中的下載會交給 Rayburst，並出現在其任務清單與歷史記錄中。瀏覽器也須允許此擴充功能在私密視窗中執行。"
+   },
+   "options_scope_incognito_label": {
+      "description": "Label for the private-window download interception toggle.",
+      "message": "私密視窗中的下載"
+   },
+   "options_scope_magnet_label": {
+      "description": "Label for the magnet link interception scope toggle.",
+      "message": "磁力連結（magnet:）"
+   },
+   "options_scope_other_extensions_hint": {
+      "description": "Hint under the other-extension download interception toggle.",
+      "message": "例如由連結解析類擴充功能發起的下載。Rayburst 確認能取得同一檔案後才會接管。"
+   },
+   "options_scope_other_extensions_label": {
+      "description": "Label for the toggle that takes over downloads other extensions start.",
+      "message": "其他擴充功能發起的下載"
+   },
+   "options_scope_thunder_label": {
+      "description": "Label for the Thunder link interception scope toggle.",
+      "message": "迅雷連結（thunder:）"
+   },
+   "options_seconds_suffix": {
+      "description": "Seconds unit suffix",
+      "message": "秒"
+   },
+   "options_section_appearance": {
+      "description": "Settings section for theme",
+      "message": "外觀"
+   },
+   "options_section_behavior": {
+      "description": "Settings section for download interception behavior",
+      "message": "下載"
+   },
+   "options_section_connection": {
+      "description": "Settings section for API connection",
+      "message": "連線"
+   },
+   "options_section_diagnostics": {
+      "description": "Settings section for diagnostic event log",
+      "message": "診斷"
+   },
+   "options_section_language": {
+      "description": "Settings section for interface language",
+      "message": "語言"
+   },
+   "options_section_maintenance": {
+      "description": "Settings section for maintenance actions.",
+      "message": "維護"
+   },
+   "options_section_rules": {
+      "description": "Settings section for download routing rules",
+      "message": "規則"
+   },
+   "options_settings_backup_export": {
+      "description": "Button to export settings backup.",
+      "message": "匯出設定"
+   },
+   "options_settings_backup_export_error": {
+      "description": "Toast shown when settings backup export fails.",
+      "message": "備份匯出失敗"
+   },
+   "options_settings_backup_exported": {
+      "description": "Toast shown after settings backup export starts.",
+      "message": "備份已匯出"
+   },
+   "options_settings_backup_import": {
+      "description": "Button to import settings backup.",
+      "message": "匯入設定"
+   },
+   "options_settings_backup_imported": {
+      "description": "Toast shown after settings backup is staged for saving.",
+      "message": "設定已匯入，請檢查後儲存。"
+   },
+   "options_settings_backup_invalid": {
+      "description": "Toast shown when selected settings backup is invalid.",
+      "message": "備份檔案無效"
+   },
+   "options_settings_backup_title": {
+      "description": "Maintenance section title for settings backup.",
+      "message": "設定備份"
+   },
+   "options_show_popup_after_handoff_label": {
+      "message": "傳送到 Rayburst 後顯示彈出視窗"
+   },
+   "options_site_rules_label": {
+      "description": "Subsection label for per-site download rules.",
+      "message": "站點規則"
+   },
+   "options_test_connection": {
+      "description": "Button to test the API connection",
+      "message": "測試連線"
+   },
+   "options_testing_connection": {
+      "description": "Button text while testing connection",
+      "message": "測試中..."
+   },
+   "options_theme_dark": {
+      "description": "Theme option: dark mode",
+      "message": "深色"
+   },
+   "options_theme_light": {
+      "description": "Theme option: light mode",
+      "message": "淺色"
+   },
+   "options_theme_system": {
+      "description": "Theme option: follow system preference",
+      "message": "系統"
+   },
+   "options_website": {
+      "message": "官方網站"
+   },
+   "popup_action_launch": {
+      "description": "Button to launch the desktop app when disconnected",
+      "message": "啟動 Rayburst"
+   },
+   "popup_action_launch_link": {
+      "description": "Popup button: allow starting the desktop through its link and retry",
+      "message": "透過連結啟動"
+   },
+   "popup_action_open": {
+      "description": "Button to focus the desktop app when already connected",
+      "message": "開啟 Rayburst"
+   },
+   "popup_action_pause_all": {
+      "description": "Button to pause all active downloads",
+      "message": "全部暫停"
+   },
+   "popup_action_resume_all": {
+      "description": "Button to resume all paused downloads",
+      "message": "全部繼續"
+   },
+   "popup_action_retry": {
+      "description": "Popup action to retry desktop launch",
+      "message": "重試"
+   },
+   "popup_action_settings": {
+      "description": "Button to open the options page",
+      "message": "設定"
+   },
+   "popup_error_auth": {
+      "description": "Popup banner title when API secret is incorrect",
+      "message": "API 密鑰不匹配"
+   },
+   "popup_error_auth_hint": {
+      "description": "Popup banner hint for API auth error",
+      "message": "請檢查設定中的 API 密鑰是否與 Rayburst 配置一致。"
+   },
+   "popup_error_timeout": {
+      "description": "Popup banner title when API connection times out",
+      "message": "連線逾時"
+   },
+   "popup_error_timeout_hint": {
+      "description": "Popup banner hint for timeout error, $1 = port number",
+      "message": "請檢查網路或防火牆設定。API 端口：$1",
+      "placeholders": {
+         "1": {
+            "content": "$1",
+            "example": "29110"
+         }
+      }
+   },
+   "popup_error_unreachable": {
+      "description": "Error message when API is unreachable",
+      "message": "無法連線至 Rayburst"
+   },
+   "popup_error_unreachable_hint": {
+      "description": "Popup banner hint for unreachable error, $1 = port number",
+      "message": "請確保 Rayburst 正在運行。API 端口：$1",
+      "placeholders": {
+         "1": {
+            "content": "$1",
+            "example": "29110"
+         }
+      }
+   },
+   "popup_launch_failed_hint": {
+      "description": "Popup launch failure guidance",
+      "message": "請確認 Rayburst 已安裝，且 API 設定正確。"
+   },
+   "popup_launch_failed_title": {
+      "description": "Popup launch failure title",
+      "message": "無法啟動 Rayburst"
+   },
+   "popup_launch_link_hint": {
+      "description": "Popup launch failure guidance when the desktop could not be started at all",
+      "message": "可以改由瀏覽器透過連結啟動 Rayburst。"
+   },
+   "popup_launching_hint": {
+      "description": "Popup launch progress description",
+      "message": "正在等待桌面端就緒…"
+   },
+   "popup_launching_title": {
+      "description": "Popup launch progress title",
+      "message": "正在啟動 Rayburst"
+   },
+   "popup_site_allow": {
+      "message": "在此網站啟用"
+   },
+   "popup_site_exclude": {
+      "message": "排除此網站"
+   },
+   "popup_site_rules": {
+      "message": "目前網站"
+   },
+   "popup_stat_active": {
+      "description": "Task count label: currently downloading",
+      "message": "進行中"
+   },
+   "popup_stat_stopped": {
+      "description": "Task count label: completed or stopped",
+      "message": "已完成"
+   },
+   "popup_stat_waiting": {
+      "description": "Task count label: queued for download",
+      "message": "等待中"
+   },
+   "popup_status_checking": {
+      "description": "Connection status while the desktop check is pending",
+      "message": "檢查中"
+   },
+   "popup_status_connected": {
+      "description": "Connection status badge when API is reachable",
+      "message": "已連線"
+   },
+   "popup_status_disconnected": {
+      "description": "Connection status badge when API is unreachable",
+      "message": "已斷線"
+   },
+   "popup_status_launching": {
+      "description": "Popup status while the desktop app is starting",
+      "message": "啟動中"
+   },
+   "popup_task_failed": {
+      "description": "Popup task list: failed task without a message",
+      "message": "失敗"
+   },
+   "popup_task_pause": {
+      "description": "Popup task list: pause button",
+      "message": "暫停"
+   },
+   "popup_task_paused": {
+      "description": "Popup task list: paused task",
+      "message": "已暫停"
+   },
+   "popup_task_resume": {
+      "description": "Popup task list: resume button",
+      "message": "繼續"
+   },
+   "popup_task_reveal": {
+      "description": "Popup task list: show the finished file in its folder",
+      "message": "在資料夾中顯示"
+   },
+   "popup_task_waiting": {
+      "description": "Popup task list: queued task",
+      "message": "等待中"
+   },
+   "popup_tasks_empty": {
+      "description": "Popup task list: nothing to show",
+      "message": "還沒有下載"
+   },
+   "popup_toggle_disabled": {
+      "description": "Label next to the interception toggle when inactive",
+      "message": "已暫停"
+   },
+   "popup_toggle_enabled": {
+      "description": "Label next to the interception toggle when active",
+      "message": "攔截中"
+   },
+   "resources_all": {
+      "message": "全部"
+   },
+   "resources_auto": {
+      "message": "自動下載新發現的資源"
+   },
+   "resources_cache": {
+      "message": "擷取媒體緩衝"
+   },
+   "resources_cache_hint": {
+      "message": "邊播放邊儲存頁面緩衝的媒體"
+   },
+   "resources_controls": {
+      "message": "播放器控制"
+   },
+   "resources_copy": {
+      "message": "拷貝"
+   },
+   "resources_current": {
+      "message": "目前頁面"
+   },
+   "resources_deep": {
+      "message": "深入搜尋"
+   },
+   "resources_deep_hint": {
+      "message": "找出頁面隱藏的影音串流"
+   },
+   "resources_end_time": {
+      "message": "終點（0 表示結尾）"
+   },
+   "resources_expand": {
+      "message": "開啟工作區"
+   },
+   "resources_fullscreen": {
+      "message": "全螢幕"
+   },
+   "resources_import": {
+      "message": "新增資源"
+   },
+   "resources_invert": {
+      "message": "反向選取"
+   },
+   "resources_key": {
+      "message": "AES-128 金鑰"
+   },
+   "resources_kind_collection": {
+      "message": "組合媒體"
+   },
+   "resources_kind_embedded": {
+      "message": "來源"
+   },
+   "resources_kind_file": {
+      "message": "原始檔案"
+   },
+   "resources_kind_fragment": {
+      "message": "分段"
+   },
+   "resources_kind_image": {
+      "message": "圖片"
+   },
+   "resources_kind_json": {
+      "message": "JSON"
+   },
+   "resources_kind_subtitle": {
+      "message": "字幕"
+   },
+   "resources_loop": {
+      "message": "循環"
+   },
+   "resources_manifest": {
+      "message": "清單或分段網址"
+   },
+   "resources_merge": {
+      "message": "合併影音"
+   },
+   "resources_mobile": {
+      "message": "使用行動版 User-Agent"
+   },
+   "resources_mute": {
+      "message": "靜音"
+   },
+   "resources_name": {
+      "message": "檔名"
+   },
+   "resources_no_player": {
+      "message": "此頁面暫無播放器。"
+   },
+   "resources_open_file": {
+      "message": "開啟檔案"
+   },
+   "resources_other": {
+      "message": "所有頁面"
+   },
+   "resources_pause": {
+      "message": "暫停"
+   },
+   "resources_pip": {
+      "message": "PiP"
+   },
+   "resources_play": {
+      "message": "播放"
+   },
+   "resources_preserve": {
+      "message": "導覽後保留資源"
+   },
+   "resources_preview": {
+      "message": "預覽"
+   },
+   "resources_preview_unavailable": {
+      "message": "無法預覽，資源仍可能可以下載。"
+   },
+   "resources_reload": {
+      "message": "重新整理頁面，從頭擷取"
+   },
+   "resources_screenshot": {
+      "message": "儲存截圖"
+   },
+   "resources_select_all": {
+      "message": "全選"
+   },
+   "resources_sequence": {
+      "message": "合併分段"
+   },
+   "resources_sidebar": {
+      "message": "開啟側邊欄"
+   },
+   "resources_size": {
+      "message": "大小"
+   },
+   "resources_sort": {
+      "message": "排序"
+   },
+   "resources_speed": {
+      "message": "速度"
+   },
+   "resources_start": {
+      "message": "開始"
+   },
+   "resources_start_time": {
+      "message": "起點（秒）"
+   },
+   "resources_stop": {
+      "message": "停止"
+   },
+   "resources_test_keys": {
+      "message": "驗證找到的金鑰"
+   },
+   "resources_time": {
+      "message": "時間"
+   },
+   "resources_tools": {
+      "message": "媒體工具"
+   },
+   "resources_type": {
+      "message": "類型"
+   },
+   "resources_url": {
+      "message": "URL"
+   },
+   "resources_video": {
+      "message": "開始錄製"
+   },
+   "resources_video_hint": {
+      "message": "錄下正在播放的畫面"
+   },
+   "resources_volume": {
+      "message": "音量"
+   },
+   "sniffer_page_count": {
+      "description": "Resource count for the current browser tab; $1 is the full count",
+      "message": "目前網頁資源：$1 項"
+   },
+   "sniffer_results": {
+      "description": "Filtered resources in the selected scope; $1 is visible, $2 is total",
+      "message": "顯示 $1 / $2 項資源"
+   },
+   "sniffer_tab": {
+      "description": "Navigation label for discovering page resources",
+      "message": "嗅探"
+   }
+}

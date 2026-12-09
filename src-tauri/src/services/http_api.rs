@@ -162,6 +162,7 @@ pub fn build_router(ctx: Arc<ApiContext>) -> Router {
         .route("/ping", get(handle_ping))
         .route("/add", post(handle_add))
         .route("/activate", post(handle_activate))
+        .route("/extension/heartbeat", post(handle_extension_heartbeat))
         .route("/downloads/capabilities", get(handle_download_capabilities))
         .route("/version", get(handle_version))
         .route("/stat", get(handle_stat))
@@ -355,6 +356,26 @@ async fn handle_download_capabilities(
     Ok(Json(
         serde_json::json!({"product":"rayburst","protocolVersion":3}),
     ))
+}
+
+#[derive(Deserialize)]
+struct ExtensionHeartbeat {
+    instance: String,
+    version: String,
+}
+
+async fn handle_extension_heartbeat(
+    State(ctx): State<Arc<ApiContext>>,
+    headers: HeaderMap,
+    Json(body): Json<ExtensionHeartbeat>,
+) -> Result<StatusCode, StatusCode> {
+    validate_bearer_token(&headers, &read_api_secret(&ctx.app))?;
+    if body.instance.is_empty() || body.instance.len() > 128
+        || crate::commands::remote_file::extension_version(&body.version).is_none() {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    crate::commands::remote_file::record_extension_heartbeat(ctx.app.clone(), body.instance, body.version);
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn handle_activate(

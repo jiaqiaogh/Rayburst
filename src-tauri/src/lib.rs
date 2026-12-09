@@ -853,6 +853,7 @@ pub fn run() {
             commands::check_path_exists,
             commands::check_path_is_dir,
             commands::download_browser_extension,
+            commands::browser_extension_status,
             commands::file_checksum,
             commands::disk_free_space,
             commands::read_local_file,

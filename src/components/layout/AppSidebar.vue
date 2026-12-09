@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Persistent task navigation and application destinations. */
-import { computed } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import MTooltip from '@/components/common/MTooltip.vue'
@@ -44,6 +44,17 @@ async function associate() {
     message.error(String(error))
   }
 }
+const extensionStatus = ref('offline')
+let extensionStatusTimer: ReturnType<typeof setInterval> | undefined
+async function refreshExtensionStatus() {
+  try { extensionStatus.value = await invoke<string>('browser_extension_status') }
+  catch { extensionStatus.value = 'offline' }
+}
+onMounted(() => {
+  void refreshExtensionStatus()
+  extensionStatusTimer = setInterval(refreshExtensionStatus, 2000)
+})
+onUnmounted(() => clearInterval(extensionStatusTimer))
 const preferences = usePreferenceStore()
 const isSettings = computed(() => route.matched.some((record) => record.name === 'preference'))
 </script>
@@ -126,6 +137,9 @@ const isSettings = computed(() => route.matched.some((record) => record.name ===
           >
             <NIcon :size="18" aria-hidden="true"><ExtensionPuzzleOutline /></NIcon>
             <span class="sidebar-label">{{ t('navigation.extensions') }}</span>
+            <span v-if="extensionStatus !== 'offline'" class="update-indicator">
+              <span class="update-dot" :class="{ 'extension-update-dot': extensionStatus === 'update' }" />
+            </span>
           </button>
         </template>
         {{ t('navigation.extensions') }}
@@ -165,6 +179,7 @@ const isSettings = computed(() => route.matched.some((record) => record.name ===
 .update-indicator { margin-left: auto; display: flex; align-items: center; gap: 4px; }
 .update-version { font-size: 9px; white-space: nowrap; }
 .update-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+.update-dot.extension-update-dot { background: #f59e0b; }
 .compact .update-indicator { position: absolute; right: 5px; top: 5px; }
 .sidebar {
   height: 100%;

@@ -283,6 +283,67 @@ mod tests {
 /// Download the independently published browser extension beside the portable executable.
 #[tauri::command]
 pub async fn download_browser_extension(app: tauri::AppHandle) -> Result<String, AppError> {
+    fetch_extension_release(app, false).await.map(|(path, _)| path)
+}
+
+pub(crate) fn extension_version(value: &str) -> Option<Vec<u32>> {
+    let mut parts = value.split('.').map(str::parse::<u32>).collect::<Result<Vec<_>, _>>().ok()?;
+    if parts.is_empty() || parts.len() > 4 { return None; }
+    parts.resize(4, 0);
+    Some(parts)
+}
+
+#[derive(Default)]
+struct ExtensionPresence {
+    clients: HashMap<String, (std::time::Instant, String)>,
+    last_check: Option<std::time::Instant>,
+    latest: Option<String>,
+    checking: bool,
+}
+static EXTENSION_PRESENCE: std::sync::LazyLock<Mutex<ExtensionPresence>> =
+    std::sync::LazyLock::new(|| Mutex::new(ExtensionPresence::default()));
+static EXTENSION_DOWNLOAD: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+fn prune_extension_clients(state: &mut ExtensionPresence) {
+    state.clients.retain(|_, (seen, _)| seen.elapsed().as_secs() < 75);
+    if state.clients.is_empty() { state.last_check = None; state.latest = None; }
+}
+
+pub(crate) fn record_extension_heartbeat(app: tauri::AppHandle, instance: String, version: String) {
+    let mut state = EXTENSION_PRESENCE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    prune_extension_clients(&mut state);
+    state.clients.insert(instance, (std::time::Instant::now(), version));
+    if state.checking || state.last_check.is_some_and(|at| at.elapsed().as_secs() < 60) { return; }
+    state.checking = true;
+    state.last_check = Some(std::time::Instant::now());
+    drop(state);
+    tauri::async_runtime::spawn(async move {
+        let result = fetch_extension_release(app, true).await;
+        let mut state = EXTENSION_PRESENCE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.checking = false;
+        prune_extension_clients(&mut state);
+        if !state.clients.is_empty() {
+            if let Ok((_, version)) = result { state.latest = Some(version); }
+        }
+    });
+}
+
+#[tauri::command]
+pub fn browser_extension_status() -> String {
+    let mut state = EXTENSION_PRESENCE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    prune_extension_clients(&mut state);
+    if state.clients.is_empty() { return "offline".into(); }
+    let latest = state.latest.as_deref().and_then(extension_version);
+    if latest.is_some_and(|latest| state.clients.values().any(|(_, v)| extension_version(v).is_some_and(|v| v < latest))) {
+        "update".into()
+    } else { "connected".into() }
+}
+
+async fn fetch_extension_release(app: tauri::AppHandle, automatic: bool) -> Result<(String, String), AppError> {
+    let _guard = EXTENSION_DOWNLOAD.lock().await;
+    if automatic && browser_extension_status() == "offline" {
+        return Err(AppError::Conflict("Extension disconnected".into()));
+    }
     use sha2::{Digest, Sha256};
     #[derive(serde::Deserialize)]
     struct Latest {
@@ -309,6 +370,21 @@ pub async fn download_browser_extension(app: tauri::AppHandle) -> Result<String,
     {
         return Err(AppError::InvalidInput("Invalid extension release metadata".into()));
     }
+    let executable = std::env::current_exe().map_err(|e| AppError::Io(e.to_string()))?;
+    let directory = executable.parent().ok_or_else(|| AppError::Io("Missing executable directory".into()))?;
+    let destination = directory.join("Rayburst-Connect.crx");
+    if automatic {
+        let mut state = EXTENSION_PRESENCE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        prune_extension_clients(&mut state);
+        let newest = extension_version(&latest.version).ok_or_else(|| AppError::InvalidInput("Invalid version".into()))?;
+        let needs_update = state.clients.values().any(|(_, v)| extension_version(v).is_some_and(|v| v < newest));
+        if !needs_update { return Ok((destination.to_string_lossy().into_owned(), latest.version)); }
+        state.latest = Some(latest.version.clone());
+        drop(state);
+        if std::fs::read(&destination).is_ok_and(|bytes| format!("{:x}", Sha256::digest(&bytes)).eq_ignore_ascii_case(&latest.sha256)) {
+            return Ok((destination.to_string_lossy().into_owned(), latest.version));
+        }
+    }
     let request = crate::services::engine_fetch::FetchRequest::small(
         format!("{ROOT}/{}?t={now}", latest.filename), None, 16 * 1024 * 1024,
     );
@@ -319,13 +395,10 @@ pub async fn download_browser_extension(app: tauri::AppHandle) -> Result<String,
     if bytes.len() < 12 || &bytes[..8] != b"Cr24\x03\x00\x00\x00" {
         return Err(AppError::InvalidInput("Invalid CRX3 package".into()));
     }
-    let executable = std::env::current_exe().map_err(|e| AppError::Io(e.to_string()))?;
-    let directory = executable.parent().ok_or_else(|| AppError::Io("Missing executable directory".into()))?;
-    let destination = directory.join("Rayburst-Connect.crx");
     use std::io::Write;
     let mut temporary = tempfile::NamedTempFile::new_in(directory).map_err(|e| AppError::Io(e.to_string()))?;
     temporary.write_all(&bytes).map_err(|e| AppError::Io(e.to_string()))?;
     temporary.as_file().sync_all().map_err(|e| AppError::Io(e.to_string()))?;
     temporary.persist(&destination).map_err(|e| AppError::Io(e.to_string()))?;
-    Ok(destination.to_string_lossy().into_owned())
+    Ok((destination.to_string_lossy().into_owned(), latest.version))
 }

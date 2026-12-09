@@ -89,6 +89,26 @@ describe('TaskList', () => {
     wrapper.unmount()
   })
 
+  it('selects one task by a plain click, toggles it off, and keeps modifier selection', async () => {
+    const store = useTaskStore()
+    store.taskList = ['a', 'b', 'c'].map(createTaskWithGid)
+    const wrapper = mount(TaskList, { global: { plugins: [pinia] } })
+    await wrapper.vm.$nextTick()
+    const cards = wrapper.findAll('.task-list-item')
+    await cards[0].trigger('click')
+    expect(store.checkedGids).toEqual(['a'])
+    await cards[0].trigger('click')
+    expect(store.checkedGids).toEqual([])
+    await cards[0].trigger('click')
+    await cards[1].trigger('click', { ctrlKey: true })
+    expect(store.checkedGids).toEqual(['a', 'b'])
+    await cards[2].trigger('click', { shiftKey: true })
+    expect(store.checkedGids).toEqual(['a', 'b', 'c'])
+    await cards[1].trigger('click')
+    expect(store.checkedGids).toEqual([])
+    wrapper.unmount()
+  })
+
   it('renders full task cards by default', async () => {
     const wrapper = mount(TaskList, {
       global: {

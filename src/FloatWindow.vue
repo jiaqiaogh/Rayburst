@@ -163,7 +163,7 @@ watch(zoom, fit)
 
 // ── Mouse ─────────────────────────────────────────────────────────
 
-const { onMouseDown } = useFloatDrag(togglePanel)
+const { onMouseDown } = useFloatDrag(togglePanel, openMain)
 
 function togglePanel() {
   failed.value = false

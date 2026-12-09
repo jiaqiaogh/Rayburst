@@ -20,7 +20,7 @@ import {
   ListOutline,
 } from '@vicons/ionicons5'
 import { useTaskCardModel } from '@/composables/useTaskCardModel'
-import { canOpenTaskContent, dragTaskContent } from '@/composables/useTaskContentOpen'
+import { taskDoubleClickAction, dragTaskContent } from '@/composables/useTaskContentOpen'
 import { useTaskFileMissing } from '@/composables/useTaskFileMissing'
 import TaskDragHandle from './TaskDragHandle.vue'
 import TaskItemActions from './TaskItemActions.vue'
@@ -124,6 +124,13 @@ const { fileMissing, fileState } = useTaskFileMissing(taskRef)
 const contentDraggable = computed(
   () => !fileMissing.value && !props.actionPending && (props.task.status === TASK_STATUS.COMPLETE || isSharing.value),
 )
+function onTaskDoubleClick(event: MouseEvent) {
+  if (props.actionPending) return
+  const action = taskDoubleClickAction(props.task, event)
+  if (action === 'pause') emit('pause', props.task)
+  else if (action === 'resume') emit('resume', props.task)
+  else if (action === 'open-file' && !fileMissing.value) emit('open-file', props.task)
+}
 </script>
 
 <template>
@@ -132,7 +139,7 @@ const contentDraggable = computed(
     :class="{
       'is-sharing': isSharing,
     }"
-    @dblclick="!fileMissing && !actionPending && canOpenTaskContent(task, $event) && emit('open-file', task)"
+    @dblclick="onTaskDoubleClick"
   >
     <TaskDragHandle class="task-drag-rail" />
     <div class="task-body" :draggable="contentDraggable" @dragstart="dragTaskContent(task, $event)">

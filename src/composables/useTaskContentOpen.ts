@@ -6,6 +6,10 @@ import { checkTaskIsSharing, resolveOpenTarget } from '@shared/utils/task'
 /** Open completed content without intercepting controls or text selection. */
 export function canOpenTaskContent(task: Aria2Task, event: MouseEvent): boolean {
   if (task.status !== 'complete' && !checkTaskIsSharing(task)) return false
+  return isTaskBodyGesture(event)
+}
+
+function isTaskBodyGesture(event: MouseEvent): boolean {
   if (
     event.target instanceof Element &&
     event.target.closest('button, a, input, select, textarea, [role="button"], [contenteditable="true"]')
@@ -25,4 +29,12 @@ export async function dragTaskContent(task: Aria2Task, event: DragEvent): Promis
   const path = await resolveOpenTarget(task)
   if (!path || path === task.dir) return
   await invoke('start_file_drag', { paths: [path] }).catch((error: unknown) => logger.debug('Task.dragOut', error))
+}
+
+/** Route card double clicks through the existing task action handlers. */
+export function taskDoubleClickAction(task: Aria2Task, event: MouseEvent): 'pause' | 'resume' | 'open-file' | null {
+  if (!isTaskBodyGesture(event)) return null
+  if (task.status === 'active' && !checkTaskIsSharing(task)) return 'pause'
+  if (task.status === 'paused') return 'resume'
+  return canOpenTaskContent(task, event) ? 'open-file' : null
 }

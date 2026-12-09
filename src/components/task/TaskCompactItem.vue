@@ -8,7 +8,7 @@ import LinearProgress from '@/components/common/LinearProgress.vue'
 import MTooltip, { TOOLTIP_DEFAULTS } from '@/components/common/MTooltip.vue'
 import { ArrowDownOutline, ArrowUpOutline, AlertCircleOutline, RadioOutline, TimeOutline } from '@vicons/ionicons5'
 import { useTaskCardModel } from '@/composables/useTaskCardModel'
-import { canOpenTaskContent, dragTaskContent } from '@/composables/useTaskContentOpen'
+import { taskDoubleClickAction, dragTaskContent } from '@/composables/useTaskContentOpen'
 import { useTaskFileMissing } from '@/composables/useTaskFileMissing'
 import TaskDragHandle from './TaskDragHandle.vue'
 import TaskItemActions from './TaskItemActions.vue'
@@ -91,6 +91,13 @@ const compactStatus = computed<{ label: string; tone: string; icon: Component } 
       return { label: statusBadge.value.label, tone: statusBadge.value.tone, icon: RadioOutline }
   }
 })
+function onTaskDoubleClick(event: MouseEvent) {
+  if (props.actionPending) return
+  const action = taskDoubleClickAction(props.task, event)
+  if (action === 'pause') emit('pause', props.task)
+  else if (action === 'resume') emit('resume', props.task)
+  else if (action === 'open-file' && !fileMissing.value) emit('open-file', props.task)
+}
 </script>
 
 <template>
@@ -99,7 +106,7 @@ const compactStatus = computed<{ label: string; tone: string; icon: Component } 
     :class="{
       'is-sharing': isSharing,
     }"
-    @dblclick="!fileMissing && !actionPending && canOpenTaskContent(task, $event) && emit('open-file', task)"
+    @dblclick="onTaskDoubleClick"
   >
     <TaskDragHandle class="compact-drag-rail" />
     <div class="compact-body" :draggable="contentDraggable" @dragstart="dragTaskContent(task, $event)">

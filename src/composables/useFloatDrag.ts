@@ -9,7 +9,7 @@ import { logger } from '@shared/logger'
 /** Mouse travel that turns a press into a drag, in CSS pixels. */
 const DRAG_THRESHOLD = 4
 
-export function useFloatDrag(onClick: () => void) {
+export function useFloatDrag(onClick: () => void, onDoubleClick?: () => void) {
   const view = getCurrentWebviewWindow()
   let press: {
     x: number
@@ -18,6 +18,7 @@ export function useFloatDrag(onClick: () => void) {
     dragging: boolean
   } | null = null
 
+  let clickTimer: ReturnType<typeof setTimeout> | undefined
   function release() {
     press = null
   }
@@ -54,13 +55,21 @@ export function useFloatDrag(onClick: () => void) {
     if (!press || event.button !== 0) return
     const clicked = !press.dragging
     release()
-    if (clicked) onClick()
+    if (!clicked) return
+    if (!onDoubleClick) { onClick(); return }
+    if (clickTimer !== undefined) {
+      clearTimeout(clickTimer)
+      clickTimer = undefined
+      onDoubleClick()
+    } else {
+      clickTimer = setTimeout(() => { clickTimer = undefined; onClick() }, 300)
+    }
   }
 
   // Follow the gesture outside the orb, and stop when the webview loses focus.
   useEventListener(window, 'mousemove', onMouseMove)
   useEventListener(window, 'mouseup', onMouseUp)
   useEventListener(window, 'blur', release)
-  onBeforeUnmount(release)
+  onBeforeUnmount(() => { release(); clearTimeout(clickTimer) })
   return { onMouseDown }
 }

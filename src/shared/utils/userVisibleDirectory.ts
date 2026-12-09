@@ -1,4 +1,4 @@
-import { appDataDir, downloadDir, homeDir, join } from '@tauri-apps/api/path'
+import { appDataDir, desktopDir, downloadDir, homeDir, join } from '@tauri-apps/api/path'
 import { invoke } from '@tauri-apps/api/core'
 
 export type UserVisibleDirectorySource = 'configured' | 'system-downloads' | 'home-downloads' | 'home' | 'app-data'
@@ -23,7 +23,9 @@ export interface ResolveUserVisibleDownloadDirOptions {
 }
 
 const defaultDeps: UserVisibleDirectoryDeps = {
-  downloadDir,
+  downloadDir: async () => {
+    try { return await desktopDir() } catch { return downloadDir() }
+  },
   homeDir,
   appDataDir,
   pathExists: (path: string) => invoke<boolean>('check_path_exists', { path }),

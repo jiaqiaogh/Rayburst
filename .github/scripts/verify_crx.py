@@ -22,7 +22,7 @@ header = dict(fields(raw[12:12+n]))
 proof = dict(fields(header[2]))
 key, signature = proof[1], proof[2]
 digest = hashlib.sha256(key).digest()[:16]
-assert "".join(chr(97+int(c,16)) for c in digest.hex()) == "fblehammdeefiddkobgdfhkfebafondb"
+assert "".join(chr(97+int(c,16)) for c in digest.hex()) == "jfmmeeonljdlfmnaoclapbmafgbmnjdg"
 assert dict(fields(header[10000]))[1] == digest
 signed = b"CRX3 SignedData\x00" + struct.pack("<I", len(header[10000])) + header[10000] + raw[12+n:]
 with tempfile.TemporaryDirectory() as d:

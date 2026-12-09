@@ -835,7 +835,9 @@ onUnmounted(() => {
           <h1 :key="pageTitle" data-tauri-drag-region>{{ pageTitle }}</h1>
         </Transition>
       </div>
-      <span v-if="isTaskPage" :title="preferenceStore.config.lastSaveLocation || preferenceStore.config.dir" style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: gray; user-select: none" data-tauri-drag-region>{{ (preferenceStore.config.rememberSaveLocation && preferenceStore.config.lastSaveLocation) || preferenceStore.config.dir }}</span>
+      <span v-if="isTaskPage" class="download-directory" data-tauri-drag-region>
+        {{ (preferenceStore.config.rememberSaveLocation && preferenceStore.config.lastSaveLocation) || preferenceStore.config.dir }}
+      </span>
       <Transition name="page-accessory">
         <TaskActions
           v-if="isTaskPage"
@@ -843,6 +845,7 @@ onUnmounted(() => {
           :inert="taskStore.currentList !== (route.params.status || 'all')"
         />
       </Transition>
+      <TorrentDropOverlay region="folder" />
     </header>
     <main class="content">
       <router-view v-slot="{ Component, route: viewRoute }">
@@ -850,6 +853,7 @@ onUnmounted(() => {
           <component :is="Component" :key="isTaskPage ? viewRoute.path : 'preferences'" />
         </Transition>
       </router-view>
+      <TorrentDropOverlay region="torrent" />
     </main>
     <WindowControls
       v-if="!systemTitleBar"
@@ -959,7 +963,6 @@ onUnmounted(() => {
         style="margin-top: 12px"
       />
     </NModal>
-    <TorrentDropOverlay />
   </div>
 </template>
 
@@ -998,6 +1001,27 @@ onUnmounted(() => {
   min-width: 0;
 }
 .sidebar-heading h2,
+.download-directory {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: gray;
+  user-select: none;
+  text-align: left;
+}
+.page-header,
+.content {
+  position: relative;
+}
+.page-header :deep(.torrent-drop-overlay) {
+  padding: 0;
+}
+.page-header :deep(.torrent-drop-zone) {
+  flex-direction: row;
+}
+.page-header :deep(.torrent-drop-zone .n-icon) {
+  font-size: 18px !important;
+}
 .page-header h1 {
   margin: 0;
   font-size: var(--font-size-lg);
@@ -1045,7 +1069,7 @@ onUnmounted(() => {
   border-bottom: 2px solid var(--panel-border);
 }
 .page-title-slot {
-  flex: 1;
+  flex: 0 0 auto;
   min-width: 0;
 }
 .page-header h1 {

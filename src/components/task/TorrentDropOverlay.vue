@@ -6,12 +6,13 @@ import { BanOutline, CloudUploadOutline } from '@vicons/ionicons5'
 import { torrentDragState } from '@/composables/useTorrentDrop'
 
 const { t } = useI18n()
+const props = defineProps<{ region?: 'folder' | 'torrent' }>()
 </script>
 
 <template>
   <Transition name="torrent-drop">
     <div
-      v-if="torrentDragState !== 'none'"
+      v-if="torrentDragState !== 'none' && (props.region === 'folder' ? torrentDragState === 'folder' : props.region === 'torrent' ? torrentDragState !== 'folder' : true)"
       class="torrent-drop-overlay"
       :class="{ reject: torrentDragState === 'reject' }"
       role="status"
@@ -22,6 +23,7 @@ const { t } = useI18n()
           <CloudUploadOutline v-else />
         </NIcon>
         <span v-if="torrentDragState === 'reject'">{{ t('task.drop-torrent-only') }}</span>
+        <span v-else-if="torrentDragState === 'folder'">{{ t('preference.dir') }}</span>
         <span v-else>{{ t('task.drop-torrent-release') }}</span>
       </div>
     </div>

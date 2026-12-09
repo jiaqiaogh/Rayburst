@@ -14,7 +14,7 @@ import { createBatchItem, detectKind } from '@shared/utils/batchHelpers'
 import type { BatchItem } from '@shared/types'
 
 /** What the files being dragged over the window would do when dropped. */
-export type TorrentDragState = 'none' | 'accept' | 'reject'
+export type TorrentDragState = 'none' | 'accept' | 'reject' | 'folder'
 
 const dragState = ref<TorrentDragState>('none')
 
@@ -37,6 +37,9 @@ function isTorrent(path: string): boolean {
 
 /** Listens for files dragged onto this window and adds the torrents among them. */
 export function listenForTorrentDrops({ enqueue, warn, t, folderDrop, folderRegion, torrentRegion }: TorrentDropTarget): Promise<UnlistenFn> {
+  let paths: string[] = []
+  let folder = false
+  let generation = 0
   return getCurrentWebview().onDragDropEvent(async ({ payload }) => {
     const inside = (selector: string | undefined) => {
       if (!selector) return true
@@ -46,18 +49,39 @@ export function listenForTorrentDrops({ enqueue, warn, t, folderDrop, folderRegi
       const y = payload.position.y / window.devicePixelRatio
       return !!rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
     }
+    const updateState = () => {
+      if (folderDrop && inside(folderRegion) && folder) dragState.value = 'folder'
+      else if (!inside(torrentRegion) || (folderRegion && inside(folderRegion))) dragState.value = 'none'
+      else dragState.value = paths.some(isTorrent) ? 'accept' : 'reject'
+    }
     switch (payload.type) {
-      case 'enter':
-        dragState.value = !inside(torrentRegion) || (folderRegion && inside(folderRegion))
-          ? 'none'
-          : payload.paths.some(isTorrent) ? 'accept' : 'reject'
+      case 'enter': {
+        paths = payload.paths
+        folder = false
+        const current = ++generation
+        updateState()
+        if (folderDrop && paths.length === 1 && !paths.some(isTorrent)) {
+          const isDir = await invoke<boolean>('check_path_is_dir', { path: paths[0] }).catch(() => false)
+          if (current === generation) {
+            folder = isDir
+            // The next over event uses the current pointer position.
+          }
+        }
         return
+      }
       case 'over':
+        updateState()
         return
       case 'leave':
+        generation++
+        paths = []
+        folder = false
         dragState.value = 'none'
         return
       case 'drop': {
+        generation++
+        paths = []
+        folder = false
         dragState.value = 'none'
         if (folderDrop && inside(folderRegion) && payload.paths.length === 1) {
           const path = payload.paths[0]

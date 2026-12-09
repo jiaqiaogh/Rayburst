@@ -174,9 +174,12 @@ fn spawn_engine(
     args: &[String],
 ) -> Result<(Receiver<CommandEvent>, CommandChild), String> {
     log::info!(target: "engine", event = "engine_spawn_started", argument_count = args.len(); "engine_spawn_started");
-    app.shell()
-        .sidecar(ENGINE_SIDECAR_NAME)
-        .map_err(|error| format!("Failed to create sidecar: {error}"))?
+    #[cfg(all(windows, target_arch = "x86_64", not(debug_assertions)))]
+    let command = app.shell().command(crate::portable_assets::runtime_root().map_err(|e| e.to_string())?.join("aria2-next.exe"));
+    #[cfg(not(all(windows, target_arch = "x86_64", not(debug_assertions))))]
+    let command = app.shell().sidecar(ENGINE_SIDECAR_NAME)
+        .map_err(|error| format!("Failed to create sidecar: {error}"))?;
+    command
         .envs(sanitized_engine_proxy_env())
         .args(args)
         .spawn()

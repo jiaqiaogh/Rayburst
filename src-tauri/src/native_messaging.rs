@@ -414,6 +414,9 @@ pub async fn diagnostic_snapshot(app: &AppHandle) -> Value {
 fn installation(app: &AppHandle) -> Result<Installation, RegistrationError> {
     let current = operation("resolve_executable", Path::new(""), std::env::current_exe())?;
     let extension = if cfg!(windows) { ".exe" } else { "" };
+    #[cfg(all(windows, target_arch = "x86_64", not(debug_assertions)))]
+    let bundled = operation("resolve_runtime", &current, crate::portable_assets::runtime_root())?.join(format!("{LAUNCHER_FILE_STEM}{extension}"));
+    #[cfg(not(all(windows, target_arch = "x86_64", not(debug_assertions))))]
     let bundled = current.with_file_name(format!("{LAUNCHER_FILE_STEM}{extension}"));
     #[cfg(target_os = "linux")]
     let launcher = if app.env().appimage.is_some() {
@@ -457,6 +460,9 @@ fn installation(app: &AppHandle) -> Result<Installation, RegistrationError> {
     };
     #[cfg(windows)]
     let targets = {
+        #[cfg(all(windows, target_arch = "x86_64", not(debug_assertions)))]
+        let resources = operation("resolve_runtime", &bundled, crate::portable_assets::runtime_root())?;
+        #[cfg(not(all(windows, target_arch = "x86_64", not(debug_assertions))))]
         let resources = operation(
             "resolve_resources",
             &bundled,

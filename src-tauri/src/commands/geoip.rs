@@ -44,6 +44,10 @@ pub struct GeoInfo {
 /// continues normally, peer country flags are simply unavailable.
 pub fn init_geoip(app: &tauri::AppHandle) -> GeoIpState {
     let reader = (|| -> Result<maxminddb::Reader<Vec<u8>>, String> {
+        #[cfg(all(windows, target_arch = "x86_64", not(debug_assertions)))]
+        let reader = maxminddb::Reader::from_source(include_bytes!("../../data/dbip-country-lite.mmdb").to_vec()).map_err(|e| format!("embedded database: {e}"))?;
+        #[cfg(not(all(windows, target_arch = "x86_64", not(debug_assertions))))]
+        let reader = {
         let resource_path = app
             .path()
             .resolve(
@@ -54,9 +58,10 @@ pub fn init_geoip(app: &tauri::AppHandle) -> GeoIpState {
 
         log::info!("geoip: loading database from {}", resource_path.display());
 
-        let reader =
-            maxminddb::Reader::open_readfile(&resource_path).map_err(|e| format!("open: {e}"))?;
+        maxminddb::Reader::open_readfile(&resource_path).map_err(|e| format!("open: {e}"))?
 
+
+        };
         log::info!(
             "geoip: database loaded (type={}, build_epoch={})",
             reader.metadata.database_type,

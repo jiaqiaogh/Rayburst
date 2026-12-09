@@ -80,23 +80,7 @@ mod portable {
             }
             _ => {}
         }
-        let root = exe.parent().ok_or_else(|| io::Error::other("Missing application directory"))?;
-        let assets: &[(&str, &[u8])] = &[
-            ("aria2-next.exe", include_bytes!("../binaries/aria2-next-x86_64-pc-windows-msvc.exe")),
-            ("rayburst-browser-launcher.exe", include_bytes!("../generated-binaries/rayburst-browser-launcher-x86_64-pc-windows-msvc.exe")),
-            ("data/ed2k-bootstrap/server.met", include_bytes!("../data/ed2k-bootstrap/server.met")),
-            ("data/ed2k-bootstrap/nodes.dat", include_bytes!("../data/ed2k-bootstrap/nodes.dat")),
-            ("data/bt-peer-blocklist.txt", include_bytes!("../data/bt-peer-blocklist.txt")),
-            ("data/dbip-country-lite.mmdb", include_bytes!("../data/dbip-country-lite.mmdb")),
-            ("native-messaging/manifests/chromium.json", include_bytes!("../native-messaging/manifests/chromium.json")),
-            ("native-messaging/manifests/firefox.json", include_bytes!("../native-messaging/manifests/firefox.json")),
-        ];
-        for (name, bytes) in assets {
-            let path = root.join(name);
-            if fs::read(&path).ok().as_deref() == Some(*bytes) { continue; }
-            if let Some(parent) = path.parent() { fs::create_dir_all(parent)?; }
-            fs::write(path, bytes)?;
-        }
+        rayburst_lib::portable_assets::prepare()?;
         Ok(())
     }
 }

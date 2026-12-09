@@ -45,6 +45,13 @@ pub(crate) fn remove_ed2k_bootstrap_cache(app: &AppHandle) -> Result<(), AppErro
 }
 
 fn bundled_bootstrap_paths(app: &AppHandle) -> Result<(PathBuf, PathBuf), AppError> {
+    #[cfg(all(windows, target_arch = "x86_64", not(debug_assertions)))]
+    {
+        let root = crate::portable_assets::runtime_root()?.join(BUNDLED_BOOTSTRAP_DIR);
+        return Ok((root.join(SERVER_MET_FILE), root.join(NODES_DAT_FILE)));
+    }
+    #[cfg(not(all(windows, target_arch = "x86_64", not(debug_assertions))))]
+    {
     let server = app
         .path()
         .resolve(
@@ -60,6 +67,7 @@ fn bundled_bootstrap_paths(app: &AppHandle) -> Result<(PathBuf, PathBuf), AppErr
         )
         .map_err(|e| AppError::Io(format!("Failed to resolve bundled nodes.dat: {e}")))?;
     Ok((server, nodes))
+    }
 }
 
 fn modified_millis(path: &Path) -> Option<u64> {

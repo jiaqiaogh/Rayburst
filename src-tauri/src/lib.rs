@@ -8,6 +8,8 @@ mod commands;
 mod database;
 mod diagnostics;
 mod engine;
+#[cfg(all(windows, target_arch = "x86_64", not(debug_assertions)))]
+pub mod portable_assets;
 mod error;
 mod i18n;
 mod log_policy;

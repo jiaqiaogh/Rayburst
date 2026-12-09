@@ -212,6 +212,9 @@ fn engine_blocklist(app: &AppHandle, cache: &Path, custom: &str) -> Result<PathB
 }
 
 fn bundled_blocklist_path(app: &AppHandle) -> Result<PathBuf, AppError> {
+    #[cfg(all(windows, target_arch = "x86_64", not(debug_assertions)))]
+    return Ok(crate::portable_assets::runtime_root()?.join(BUNDLED_BLOCKLIST_FILE));
+    #[cfg(not(all(windows, target_arch = "x86_64", not(debug_assertions))))]
     app.path()
         .resolve(BUNDLED_BLOCKLIST_FILE, tauri::path::BaseDirectory::Resource)
         .map_err(|e| AppError::Io(format!("Failed to resolve bundled BT peer blocklist: {e}")))

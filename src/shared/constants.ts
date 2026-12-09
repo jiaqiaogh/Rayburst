@@ -226,7 +226,7 @@ export const DEFAULT_APP_CONFIG = {
 
   // ── Download Core ─────────────────────────────────────────────────
   dir: '',
-  rememberSaveLocation: false,
+  rememberSaveLocation: true,
   lastSaveLocation: '',
   streamMaxConnections: ENGINE_DEFAULT_STREAM_CONNECTIONS,
   maxConcurrentDownloads: 1,

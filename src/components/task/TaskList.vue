@@ -238,11 +238,13 @@ function handlePageSwapAfterEnter() {
 }
 
 // Ctrl/Cmd-click picks one task, Shift-click a range; a plain click on a card
-// ends the picking.
+// selects just that task.
 function handleItemClick(event: MouseEvent, task: Aria2Task) {
   const picking = event.ctrlKey || event.metaKey || event.shiftKey
   if (!picking) {
+    if ((event.target as HTMLElement | null)?.closest('button, a, input, textarea, select, [data-no-drag]')) return
     taskStore.clearChecked()
+    taskStore.toggleChecked(task.gid)
     return
   }
   event.preventDefault()

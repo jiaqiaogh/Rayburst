@@ -281,7 +281,36 @@ pub fn schedule_repair(app: &AppHandle) {
     app.manage(RegistrationState::default());
     // Portable registration is explicit: launching another version must not steal it.
     #[cfg(all(windows, target_arch = "x86_64", not(debug_assertions)))]
-    return;
+    {
+        let app = app.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            let result = (|| -> Result<(), String> {
+                let installation = installation(&app).map_err(|e| e.to_string())?;
+                let current = std::env::current_exe().map_err(|e| e.to_string())?;
+                let pointer = installation.launcher.with_file_name("rayburst-target.txt");
+                let mut paired = fs::read_to_string(&pointer).ok().map(PathBuf::from);
+                if paired.is_none() {
+                    for target in &installation.targets {
+                        if let Ok(Some(old)) = target.registry_value() {
+                            let old = PathBuf::from(old);
+                            if let Some(root) = old.parent().and_then(Path::parent).and_then(Path::parent) {
+                                if let Ok(value) = fs::read_to_string(root.join("rayburst-target.txt")) {
+                                    paired = Some(PathBuf::from(value));
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                if paired.as_ref() == Some(&current) {
+                    associate_portable(&app)?;
+                }
+                Ok(())
+            })();
+            if let Err(error) = result { log::warn!("Portable browser association repair: {error}"); }
+        });
+        return;
+    }
     #[allow(unreachable_code)]
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
@@ -420,8 +449,21 @@ pub async fn associate_current_executable(app: AppHandle) -> Result<String, Stri
     #[cfg(all(windows, target_arch = "x86_64", not(debug_assertions)))]
     {
         return tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+            associate_portable(&app)
+        }).await.map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(all(windows, target_arch = "x86_64", not(debug_assertions))))]
+    {
+        let _ = app;
+        Err("Portable association is available in Windows x64 release builds".into())
+    }
+}
+
+#[cfg(all(windows, target_arch = "x86_64", not(debug_assertions)))]
+fn associate_portable(app: &AppHandle) -> Result<String, String> {
             use std::io::Write;
-            let installation = installation(&app).map_err(|e| e.to_string())?;
+            let installation = installation(app).map_err(|e| e.to_string())?;
+            crate::portable_assets::prepare_browser_host().map_err(|e| e.to_string())?;
             check_executable(&installation.launcher).map_err(|e| e.to_string())?;
             let current = std::env::current_exe().map_err(|e| e.to_string())?;
             let target = installation.launcher.with_file_name("rayburst-target.txt");
@@ -436,20 +478,14 @@ pub async fn associate_current_executable(app: AppHandle) -> Result<String, Stri
                 return Err("Browser registration failed; check diagnostic log".into());
             }
             Ok(value.to_owned())
-        }).await.map_err(|e| e.to_string())?;
-    }
-    #[cfg(not(all(windows, target_arch = "x86_64", not(debug_assertions))))]
-    {
-        let _ = app;
-        Err("Portable association is available in Windows x64 release builds".into())
-    }
+
 }
 
 fn installation(app: &AppHandle) -> Result<Installation, RegistrationError> {
     let current = operation("resolve_executable", Path::new(""), std::env::current_exe())?;
     let extension = if cfg!(windows) { ".exe" } else { "" };
     #[cfg(all(windows, target_arch = "x86_64", not(debug_assertions)))]
-    let bundled = operation("resolve_runtime", &current, crate::portable_assets::runtime_root())?.join(format!("{LAUNCHER_FILE_STEM}{extension}"));
+    let bundled = operation("resolve_runtime", &current, crate::portable_assets::browser_host_root())?.join(format!("{LAUNCHER_FILE_STEM}{extension}"));
     #[cfg(not(all(windows, target_arch = "x86_64", not(debug_assertions))))]
     let bundled = current.with_file_name(format!("{LAUNCHER_FILE_STEM}{extension}"));
     #[cfg(target_os = "linux")]
@@ -495,7 +531,7 @@ fn installation(app: &AppHandle) -> Result<Installation, RegistrationError> {
     #[cfg(windows)]
     let targets = {
         #[cfg(all(windows, target_arch = "x86_64", not(debug_assertions)))]
-        let resources = operation("resolve_runtime", &bundled, crate::portable_assets::runtime_root())?;
+        let resources = operation("resolve_runtime", &bundled, crate::portable_assets::browser_host_root())?;
         #[cfg(not(all(windows, target_arch = "x86_64", not(debug_assertions))))]
         let resources = operation(
             "resolve_resources",

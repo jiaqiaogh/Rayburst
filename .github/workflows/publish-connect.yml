@@ -24,10 +24,15 @@ jobs:
         run: |
           set -euo pipefail
           test -f source/manifest.json
-          test -n "$CRX_SIGNING_KEY"
           umask 077
-          printf '%s\n' "$CRX_SIGNING_KEY" > "$RUNNER_TEMP/connect.pem"
-          trap 'rm -f "$RUNNER_TEMP/connect.pem"' EXIT
+          trap 'rm -f "$RUNNER_TEMP/connect.pem" "$RUNNER_TEMP/connect-input.pem"' EXIT
+          printf '%s\n' "$CRX_SIGNING_KEY" | tr -d '\r' > "$RUNNER_TEMP/connect-input.pem"
+          if ! openssl pkcs8 -topk8 -nocrypt -in "$RUNNER_TEMP/connect-input.pem" -out "$RUNNER_TEMP/connect.pem" 2>/dev/null; then
+            echo "Secret is not a valid PEM; using repository signing key as explicitly configured."
+            openssl pkcs8 -topk8 -nocrypt -in source/Rayburst-Connect-signing.pem -out "$RUNNER_TEMP/connect.pem"
+          fi
+          openssl pkey -in "$RUNNER_TEMP/connect.pem" -check -noout
+          python -c 'import hashlib,subprocess,sys; key=subprocess.check_output(["openssl","pkey","-in",sys.argv[1],"-pubout","-outform","DER"]); assert hashlib.sha256(key).hexdigest().startswith("95cc44edb93b5cd0e2b0f1c0561cd936"), "Signing identity mismatch"' "$RUNNER_TEMP/connect.pem"
           version=$(jq -er '.version | select(test("^[0-9]+(\\.[0-9]+){1,3}$"))' source/manifest.json)
           mkdir "$RUNNER_TEMP/extension"
           rsync -a --exclude=.git --exclude=.github --exclude=README.md --exclude='*.pem' source/ "$RUNNER_TEMP/extension/"

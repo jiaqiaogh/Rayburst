@@ -229,7 +229,7 @@ export const DEFAULT_APP_CONFIG = {
   rememberSaveLocation: false,
   lastSaveLocation: '',
   streamMaxConnections: ENGINE_DEFAULT_STREAM_CONNECTIONS,
-  maxConcurrentDownloads: 6,
+  maxConcurrentDownloads: 1,
   maxOverallDownloadLimit: '0',
   maxOverallUploadLimit: '0',
   speedLimitEnabled: false,

@@ -10,7 +10,6 @@ import {
   DownloadOutline,
   LogoChrome,
   LogoEdge,
-  LogoFirefox,
   OpenOutline,
   PlayCircleOutline,
   SettingsOutline,
@@ -46,12 +45,6 @@ const stores = [
     store: 'Microsoft Edge Add-ons',
     icon: LogoEdge,
     url: 'https://microsoftedge.microsoft.com/addons/detail/loojjolhejmakcdlbidigoniobfanjlb',
-  },
-  {
-    name: 'Firefox',
-    store: 'Firefox Add-ons',
-    icon: LogoFirefox,
-    url: 'https://addons.mozilla.org/firefox/addon/rayburst-connect/',
   },
 ]
 

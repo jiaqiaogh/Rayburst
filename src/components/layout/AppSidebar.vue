@@ -78,16 +78,16 @@ const isSettings = computed(() => route.matched.some((record) => record.name ===
     <div class="sidebar-bottom">
       <MTooltip placement="right" :disabled="!compact">
         <template #trigger>
-          <button type="button" class="sidebar-item" :aria-label="t('app.check-updates-now')" @click="appStore.requestUpdateCheck()">
+          <button type="button" class="sidebar-item" :aria-label="(locale.startsWith('zh') ? '更新' : 'Update')" @click="appStore.requestUpdateCheck()">
             <NIcon :size="18" aria-hidden="true"><RefreshOutline /></NIcon>
-            <span class="sidebar-label">{{ t('app.check-updates-now') }}</span>
+            <span class="sidebar-label update-label">{{ (locale.startsWith('zh') ? '更新' : 'Update') }}</span>
             <span v-if="appStore.availableUpdate" class="update-indicator">
               <span v-if="!compact" class="update-version">v{{ appStore.availableUpdate.version }}</span>
               <span class="update-dot" />
             </span>
           </button>
         </template>
-        {{ t('app.check-updates-now') }}
+        {{ (locale.startsWith('zh') ? '更新' : 'Update') }}
       </MTooltip>
       <MTooltip placement="right" :disabled="!compact">
         <template #trigger>
@@ -161,8 +161,9 @@ const isSettings = computed(() => route.matched.some((record) => record.name ===
 </template>
 
 <style scoped>
+.update-label { flex-shrink: 0; }
 .update-indicator { margin-left: auto; display: flex; align-items: center; gap: 4px; }
-.update-version { font-size: 10px; white-space: nowrap; }
+.update-version { font-size: 9px; white-space: nowrap; }
 .update-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
 .compact .update-indicator { position: absolute; right: 5px; top: 5px; }
 .sidebar {

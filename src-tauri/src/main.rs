@@ -47,6 +47,23 @@ mod portable {
             Some("--replace-portable") => {
                 let target = args.next().ok_or_else(|| io::Error::other("Missing target"))?;
                 let target = Path::new(&target);
+                // Wait for the old process, including deferred shutdown, before relaunching.
+                if let Some(pid) = args.next() {
+                    let pid: u32 = pid.to_str().and_then(|s| s.parse().ok()).ok_or_else(|| io::Error::other("Invalid update parent PID"))?;
+                    use windows_sys::Win32::System::Threading::{OpenProcess, WaitForSingleObject};
+                    use windows_sys::Win32::Foundation::CloseHandle;
+                    unsafe {
+                        let handle = OpenProcess(0x00100000, 0, pid);
+                        if !handle.is_null() {
+                            let result = WaitForSingleObject(handle, 120_000);
+                            CloseHandle(handle);
+                            if result != 0 { return Err(io::Error::other("Old Rayburst process did not exit")); }
+                        } else {
+                            let error = io::Error::last_os_error();
+                            if error.raw_os_error() != Some(87) { return Err(error); }
+                        }
+                    }
+                }
                 let backup = target.with_extension("exe.previous");
                 retry(|| fs::rename(target, &backup))?;
                 if let Err(error) = fs::copy(&exe, target) {

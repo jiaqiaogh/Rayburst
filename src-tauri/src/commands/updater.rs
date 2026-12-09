@@ -546,7 +546,7 @@ pub async fn apply_update(app: AppHandle) -> Result<(), AppError> {
         let dir = tempfile::Builder::new().prefix("rayburst-update-").tempdir_in(target.parent().ok_or_else(|| std::io::Error::other("Missing application directory"))?)?;
         let staged = dir.path().join("Rayburst.exe");
         std::fs::write(&staged, bytes)?;
-        std::process::Command::new(&staged).arg("--replace-portable").arg(&target).spawn()?;
+        std::process::Command::new(&staged).arg("--replace-portable").arg(&target).arg(std::process::id().to_string()).spawn()?;
         let _ = dir.keep();
         Ok(())
     })();

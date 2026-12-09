@@ -70,6 +70,7 @@ export const useAppStore = defineStore('app', () => {
   const pendingRequestHeaders = ref<BrowserRequestHeader[]>([])
   const progress = ref(0)
   const pendingUpdate = ref<TauriUpdate | null>(null)
+  const availableUpdate = ref<TauriUpdate | null>(null)
   const updateCheckRequestId = ref(0)
   const externalInputSubmitting = ref(false)
   let externalInputSubmitCount = 0
@@ -425,6 +426,7 @@ export const useAppStore = defineStore('app', () => {
     pendingRequestHeaders,
     progress,
     pendingUpdate,
+    availableUpdate,
     updateCheckRequestId,
     requestUpdateCheck,
     enqueueBatch,

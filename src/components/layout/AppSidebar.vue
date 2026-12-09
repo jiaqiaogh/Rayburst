@@ -11,7 +11,9 @@ import {
   ExtensionPuzzleOutline,
   InformationCircleOutline,
   SettingsOutline,
+  RefreshOutline,
 } from '@vicons/ionicons5'
+import { useAppStore } from '@/stores/app'
 import { useTaskStore } from '@/stores/task'
 import { usePreferenceStore } from '@/stores/preference'
 import SidebarCount from './SidebarCount.vue'
@@ -27,6 +29,7 @@ const collapseLabel = computed(() =>
   props.compact ? t('navigation.expand-sidebar') : t('navigation.collapse-sidebar'),
 )
 const tasks = useTaskStore()
+const appStore = useAppStore()
 const preferences = usePreferenceStore()
 const isSettings = computed(() => route.matched.some((record) => record.name === 'preference'))
 </script>
@@ -59,6 +62,19 @@ const isSettings = computed(() => route.matched.some((record) => record.name ===
       </MTooltip>
     </div>
     <div class="sidebar-bottom">
+      <MTooltip placement="right" :disabled="!compact">
+        <template #trigger>
+          <button type="button" class="sidebar-item" :aria-label="t('app.check-updates-now')" @click="appStore.requestUpdateCheck()">
+            <NIcon :size="18" aria-hidden="true"><RefreshOutline /></NIcon>
+            <span class="sidebar-label">{{ t('app.check-updates-now') }}</span>
+            <span v-if="appStore.availableUpdate" class="update-indicator">
+              <span v-if="!compact" class="update-version">v{{ appStore.availableUpdate.version }}</span>
+              <span class="update-dot" />
+            </span>
+          </button>
+        </template>
+        {{ t('app.check-updates-now') }}
+      </MTooltip>
       <MTooltip placement="right" :disabled="!compact">
         <template #trigger>
           <RouterLink
@@ -122,6 +138,10 @@ const isSettings = computed(() => route.matched.some((record) => record.name ===
 </template>
 
 <style scoped>
+.update-indicator { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.update-version { font-size: 10px; white-space: nowrap; }
+.update-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+.compact .update-indicator { position: absolute; right: 5px; top: 5px; }
 .sidebar {
   height: 100%;
   min-height: 0;

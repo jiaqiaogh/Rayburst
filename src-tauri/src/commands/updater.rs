@@ -292,7 +292,7 @@ async fn check_release_channel(
         if release.draft || release.prerelease != (channel == ReleaseChannel::Beta) { continue; }
         let version = release.tag_name.trim_start_matches('v').to_string();
         if !is_strict_semver_upgrade(&app.package_info().version.to_string(), &version) { continue; }
-        let name = format!("Rayburst_{version}_{arch}-setup.exe");
+        let name = format!("Rayburst_{version}_{arch}.exe");
         let expected = format!("https://github.com/jiaqiaogh/Rayburst/releases/download/{}/{}", release.tag_name, name);
         if let Some(asset) = release.assets.into_iter().find(|a| a.name == name && a.browser_download_url == expected) {
             if let Some(hash) = asset.digest.as_deref().and_then(|d| d.strip_prefix("sha256:")) {
@@ -542,14 +542,11 @@ pub async fn apply_update(app: AppHandle) -> Result<(), AppError> {
     // engine lifecycle owner.
     let install_result = (|| -> Result<(), std::io::Error> {
         if !cfg!(windows) { return Err(std::io::Error::other("Windows installer only")); }
-        let dir = tempfile::Builder::new().prefix("rayburst-update-").tempdir()?;
-        let installer = dir.path().join("Rayburst-setup.exe");
-        std::fs::write(&installer, bytes)?;
-        let mut command = std::process::Command::new(&installer);
-        if let Some(arg) = std::env::current_exe().ok().and_then(|exe| nsis_install_dir_arg(&exe)) {
-            command.arg(arg);
-        }
-        command.spawn()?;
+        let target = std::env::current_exe()?;
+        let dir = tempfile::Builder::new().prefix("rayburst-update-").tempdir_in(target.parent().ok_or_else(|| std::io::Error::other("Missing application directory"))?)?;
+        let staged = dir.path().join("Rayburst.exe");
+        std::fs::write(&staged, bytes)?;
+        std::process::Command::new(&staged).arg("--replace-portable").arg(&target).spawn()?;
         let _ = dir.keep();
         Ok(())
     })();

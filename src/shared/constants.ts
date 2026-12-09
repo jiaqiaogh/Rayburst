@@ -221,7 +221,7 @@ export const DEFAULT_APP_CONFIG = {
   uiScale: 1,
   iecSizeUnits: false,
   systemTitleBar: false,
-  taskPageSize: 20,
+  taskPageSize: 100,
   locale: 'auto',
 
   // ── Download Core ─────────────────────────────────────────────────
@@ -287,7 +287,7 @@ export const DEFAULT_APP_CONFIG = {
   taskNotification: true, // users expect download-complete notifications
   notifyOnStart: true,
   notifyOnComplete: true, // main value of OS notification: background completion alert
-  floatWindow: 'off' as const,
+  floatWindow: 'always' as const,
   floatWindowInLightweight: false, // lightweight mode frees every webview by default
   mediaSelectBeforeDownload: true,
   mediaDefaultFormat: 'mp4' as const,

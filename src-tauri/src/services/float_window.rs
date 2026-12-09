@@ -547,7 +547,7 @@ pub fn fit_orb(app: &AppHandle, width: u32, height: u32) -> Result<(), AppError>
 }
 
 /// The orb appears without taking the focus from the window in use, at the
-/// bottom right corner of the screen under the pointer until the user moves
+/// top right corner of the screen under the pointer until the user moves
 /// it; the window-state plugin restores where it was left.
 fn orb_config(app: &AppHandle) -> tauri::Result<tauri::utils::config::WindowConfig> {
     let mut config = floating_config(app, LABEL)?;
@@ -577,10 +577,8 @@ fn orb_corner(app: &AppHandle) -> Option<(f64, f64)> {
             (
                 f64::from(area.position.x) / scale + f64::from(area.size.width) / scale
                     - ORB_SIZE
-                    - MARGIN,
-                f64::from(area.position.y) / scale + f64::from(area.size.height) / scale
-                    - ORB_SIZE
-                    - MARGIN,
+                    - 20.0,
+                f64::from(area.position.y) / scale + 40.0,
             )
         });
         let _ = sender.send(corner);

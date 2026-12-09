@@ -157,28 +157,28 @@ if (isFloatWindow) {
   const engineStore = useEngineStore()
   const historyStore = useHistoryStore()
 
+  let checkingUpdate = false
+  let promptedVersion = ''
   async function autoCheckForUpdate() {
+    if (checkingUpdate) return
+    checkingUpdate = true
     const config = preferenceStore.config
-    if (config.autoCheckUpdate === false) return
-
-    const intervalHours = Number(config.autoCheckUpdateInterval ?? 0)
-    if (Number.isFinite(intervalHours) && intervalHours > 0) {
-      const lastCheck = Number(config.lastCheckUpdateTime) || 0
-      const intervalMs = intervalHours * 3_600_000
-      if (Date.now() - lastCheck < intervalMs) return
-    }
-
     try {
       const { invoke } = await import('@tauri-apps/api/core')
       const channel = config.updateChannel || 'stable'
       const proxyServer = getUpdateProxy(config.proxy)
       const update = await invoke<TauriUpdate | null>('check_for_update', { channel, proxy: proxyServer })
-      if (update) {
+      appStore.availableUpdate = update
+      if (update && config.autoCheckUpdate !== false && promptedVersion !== update.version) {
+        promptedVersion = update.version
         appStore.pendingUpdate = update
       }
-      preferenceStore.updateAndSave({ lastCheckUpdateTime: Date.now() })
+      if (!update) promptedVersion = ''
+      void preferenceStore.updateAndSave({ lastCheckUpdateTime: Date.now() })
     } catch (e) {
       logger.debug('Updater', 'update_check_failed', { reason: getErrorMessage(e) })
+    } finally {
+      checkingUpdate = false
     }
   }
 
@@ -416,7 +416,8 @@ if (isFloatWindow) {
     }
 
     // ── Phase 4: deferred non-critical tasks ───────────────────────────────
-    autoCheckForUpdate()
+    void autoCheckForUpdate()
+    setInterval(() => void autoCheckForUpdate(), 60_000)
     syncNetworkSourcesIfDue(true)
 
     // Initialize download history database, then schedule lightweight cleanup.

@@ -279,3 +279,26 @@ mod tests {
         assert_eq!(captured.accept_language.as_deref(), Some("en-US"));
     }
 }
+
+/// Download the independently published browser extension beside the portable executable.
+#[tauri::command]
+pub async fn download_browser_extension(app: tauri::AppHandle) -> Result<String, AppError> {
+    let request = crate::services::engine_fetch::FetchRequest::small(
+        "https://raw.githubusercontent.com/jiaqiaogh/Rayburst/DownLoad/Rayburst-Connect.crx".into(),
+        None,
+        16 * 1024 * 1024,
+    );
+    let bytes = crate::services::engine_fetch::fetch(&app, &request).await?;
+    if bytes.len() < 12 || &bytes[..8] != b"Cr24\x03\x00\x00\x00" {
+        return Err(AppError::InvalidInput("Invalid CRX3 package".into()));
+    }
+    let executable = std::env::current_exe().map_err(|e| AppError::Io(e.to_string()))?;
+    let directory = executable.parent().ok_or_else(|| AppError::Io("Missing executable directory".into()))?;
+    let destination = directory.join("Rayburst-Connect.crx");
+    use std::io::Write;
+    let mut temporary = tempfile::NamedTempFile::new_in(directory).map_err(|e| AppError::Io(e.to_string()))?;
+    temporary.write_all(&bytes).map_err(|e| AppError::Io(e.to_string()))?;
+    temporary.as_file().sync_all().map_err(|e| AppError::Io(e.to_string()))?;
+    temporary.persist(&destination).map_err(|e| AppError::Io(e.to_string()))?;
+    Ok(destination.to_string_lossy().into_owned())
+}

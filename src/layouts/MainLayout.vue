@@ -37,7 +37,6 @@ import Speedometer from '@/components/layout/Speedometer.vue'
 import WindowControls from '@/components/layout/WindowControls.vue'
 import EngineRecoveryDialog from '@/components/layout/EngineRecoveryDialog.vue'
 import AboutPanel from '@/components/about/AboutPanel.vue'
-import ExtensionPanel from '@/components/extension/ExtensionPanel.vue'
 import TorrentDropOverlay from '@/components/task/TorrentDropOverlay.vue'
 import UpdateDialog from '@/components/preference/UpdateDialog.vue'
 import TaskSelectionHost from '@/components/task/TaskSelectionHost.vue'
@@ -99,6 +98,19 @@ const pageTitle = computed(() =>
 )
 const showAbout = ref(false)
 const showExtensions = ref(false)
+async function downloadBrowserExtension() {
+  if (showExtensions.value) return
+  showExtensions.value = true
+  try {
+    const { invoke } = await import('@tauri-apps/api/core')
+    await invoke<string>('download_browser_extension')
+    message.success('Rayburst-Connect.crx ✓')
+  } catch (error) {
+    message.error(String(error))
+  } finally {
+    showExtensions.value = false
+  }
+}
 function openAbout() {
   showAbout.value = true
 }
@@ -826,7 +838,7 @@ onUnmounted(() => {
       :extensions-open="showExtensions"
       class="sidebar-slot"
       @show-about="openAbout"
-      @show-extensions="showExtensions = true"
+      @show-extensions="downloadBrowserExtension"
       @toggle-collapsed="toggleSidebar"
     />
     <header class="page-header" data-tauri-drag-region>
@@ -891,7 +903,6 @@ onUnmounted(() => {
       <Speedometer />
     </footer>
     <AboutPanel :show="showAbout" @close="showAbout = false" />
-    <ExtensionPanel :show="showExtensions" @close="showExtensions = false" />
     <UpdateDialog ref="updateDialogRef" />
     <EngineRecoveryDialog />
     <TaskSelectionHost

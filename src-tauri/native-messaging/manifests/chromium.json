@@ -5,6 +5,7 @@
   "type": "stdio",
   "allowed_origins": [
     "chrome-extension://loojjolhejmakcdlbidigoniobfanjlb/",
-    "chrome-extension://ofeajdebdjajhkmcmamagokecnbephhl/"
+    "chrome-extension://ofeajdebdjajhkmcmamagokecnbephhl/",
+    "chrome-extension://fblehammdeefiddkobgdfhkfebafondb/"
   ]
 }

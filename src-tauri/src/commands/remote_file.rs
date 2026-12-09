@@ -283,12 +283,39 @@ mod tests {
 /// Download the independently published browser extension beside the portable executable.
 #[tauri::command]
 pub async fn download_browser_extension(app: tauri::AppHandle) -> Result<String, AppError> {
+    use sha2::{Digest, Sha256};
+    #[derive(serde::Deserialize)]
+    struct Latest {
+        version: String,
+        filename: String,
+        sha256: String,
+    }
+    const ROOT: &str = "https://raw.githubusercontent.com/jiaqiaogh/Rayburst/DownLoad";
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let index = crate::services::engine_fetch::FetchRequest::small(
+        format!("{ROOT}/latest.json?t={now}"), None, 64 * 1024,
+    );
+    let metadata = crate::services::engine_fetch::fetch(&app, &index).await?;
+    let latest: Latest = serde_json::from_slice(&metadata)
+        .map_err(|e| AppError::InvalidInput(e.to_string()))?;
+    if latest.version.is_empty()
+        || !latest.version.split('.').all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+        || latest.filename != format!("Rayburst-Connect-{}.crx", latest.version)
+        || latest.sha256.len() != 64
+        || !latest.sha256.bytes().all(|b| b.is_ascii_hexdigit())
+    {
+        return Err(AppError::InvalidInput("Invalid extension release metadata".into()));
+    }
     let request = crate::services::engine_fetch::FetchRequest::small(
-        "https://raw.githubusercontent.com/jiaqiaogh/Rayburst/DownLoad/Rayburst-Connect.crx".into(),
-        None,
-        16 * 1024 * 1024,
+        format!("{ROOT}/{}?t={now}", latest.filename), None, 16 * 1024 * 1024,
     );
     let bytes = crate::services::engine_fetch::fetch(&app, &request).await?;
+    if !format!("{:x}", Sha256::digest(&bytes)).eq_ignore_ascii_case(&latest.sha256) {
+        return Err(AppError::InvalidInput("Extension SHA256 mismatch".into()));
+    }
     if bytes.len() < 12 || &bytes[..8] != b"Cr24\x03\x00\x00\x00" {
         return Err(AppError::InvalidInput("Invalid CRX3 package".into()));
     }

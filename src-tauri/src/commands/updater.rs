@@ -6,7 +6,8 @@ use std::cmp::Ordering;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering as AtomicOrdering};
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager};
-use tauri_plugin_updater::UpdaterExt;
+use sha2::{Digest, Sha256};
+use serde::Deserialize;
 use tokio::sync::Mutex;
 use url::Url;
 
@@ -16,7 +17,7 @@ const METADATA_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20)
 const METADATA_MAX_SIZE: u64 = 1024 * 1024;
 /// Largest accepted update package.
 const PACKAGE_MAX_SIZE: u64 = 1024 * 1024 * 1024;
-const UPDATER_BASE_URL: &str = "https://github.com/AnInsomniacy/rayburst/releases/download/updater";
+const UPDATER_BASE_URL: &str = "https://api.github.com/repos/jiaqiaogh/Rayburst/releases";
 
 /// Serializable update metadata returned to the frontend.
 #[derive(Debug, Clone, Serialize)]
@@ -74,7 +75,7 @@ impl UpdateCancelState {
 
 /// Keep Tauri's verified artifact and installation metadata together.
 pub struct DownloadedPackage {
-    update: tauri_plugin_updater::Update,
+    update: ReleaseUpdate,
     bytes: Vec<u8>,
 }
 
@@ -112,8 +113,8 @@ impl ReleaseChannel {
 
     fn endpoint_file(self) -> &'static str {
         match self {
-            Self::Stable => "latest.json",
-            Self::Beta => "beta.json",
+            Self::Stable => "latest",
+            Self::Beta => "?per_page=30",
         }
     }
 }
@@ -159,7 +160,7 @@ impl CandidateVersion {
 struct SelectedUpdate {
     channel: ReleaseChannel,
     requested_policy: UpdatePolicy,
-    update: tauri_plugin_updater::Update,
+    update: ReleaseUpdate,
     /// The proxy the check used; the package is downloaded the same way.
     proxy: Option<String>,
 }
@@ -167,7 +168,7 @@ struct SelectedUpdate {
 /// Returns the update endpoint URL for the given release channel.
 fn endpoint_for_channel(channel: ReleaseChannel) -> String {
     let file = channel.endpoint_file();
-    format!("{}/{}", UPDATER_BASE_URL, file)
+    if channel == ReleaseChannel::Beta { format!("{UPDATER_BASE_URL}{file}") } else { format!("{UPDATER_BASE_URL}/{file}") }
 }
 
 fn candidate_channels_for_policy(policy: UpdatePolicy) -> Vec<ReleaseChannel> {
@@ -238,51 +239,29 @@ fn redact_proxy_for_log(proxy: &Option<String>) -> String {
     }
 }
 
-/// Builds the updater that turns downloaded metadata into an update for
-/// this platform and installs its verified package. It makes no requests.
-fn build_updater(
-    app: &AppHandle,
-    channel: ReleaseChannel,
-) -> Result<tauri_plugin_updater::Updater, AppError> {
-    if app
-        .config()
-        .plugins
-        .0
-        .get("updater")
-        .and_then(|config| config.get("pubkey"))
-        .and_then(serde_json::Value::as_str)
-        .is_none_or(str::is_empty)
-    {
-        return Err(AppError::Updater(
-            "Rayburst update signing is not configured".into(),
-        ));
-    }
-    let endpoint =
-        Url::parse(&endpoint_for_channel(channel)).map_err(|e| AppError::Updater(e.to_string()))?;
-    let builder = app
-        .updater_builder()
-        .endpoints(vec![endpoint])
-        .map_err(|e| AppError::Updater(e.to_string()))?;
-    // The installer finds the previous location in the registry. After a
-    // system reinstall that entry is gone and the update would land in the
-    // default folder while the old copy stays (#847), so it is told where the
-    // running app lives. The installer honours `/D=` over the registry from
-    // Tauri CLI 2.13 (bundler 2.11) on. Development builds run from the
-    // target folder.
-    #[cfg(windows)]
-    let builder = match std::env::current_exe()
-        .ok()
-        .filter(|_| !cfg!(debug_assertions))
-        .and_then(|exe| nsis_install_dir_arg(&exe))
-    {
-        Some(arg) => builder.installer_arg(arg),
-        None => builder,
-    };
-    builder
-        .build()
-        .map_err(|e| AppError::Updater(e.to_string()))
+#[derive(Clone)]
+struct ReleaseUpdate {
+    version: String,
+    body: Option<String>,
+    date: Option<String>,
+    download_url: String,
+    sha256: String,
 }
-
+#[derive(Deserialize)]
+struct GithubRelease {
+    tag_name: String,
+    body: Option<String>,
+    published_at: Option<String>,
+    prerelease: bool,
+    draft: bool,
+    assets: Vec<GithubAsset>,
+}
+#[derive(Deserialize)]
+struct GithubAsset {
+    name: String,
+    browser_download_url: String,
+    digest: Option<String>,
+}
 /// `/D=<folder of the executable>` for the NSIS installer. NSIS reads the
 /// value unquoted up to the end of the command line, so it must come last;
 /// it is the only argument added after the updater's own.
@@ -292,32 +271,38 @@ fn nsis_install_dir_arg(exe: &std::path::Path) -> Option<String> {
     (!dir.is_empty()).then(|| format!("/D={dir}"))
 }
 
-/// Reads a channel's metadata through the engine.
 async fn check_release_channel(
     app: &AppHandle,
     channel: ReleaseChannel,
     proxy: &Option<String>,
-) -> Result<Option<tauri_plugin_updater::Update>, AppError> {
-    let failed = |e: String| {
-        AppError::Updater(format!(
-            "Update metadata ({}) failed: {e}",
-            channel.as_str()
-        ))
-    };
-    let mut request = FetchRequest::small(
-        endpoint_for_channel(channel),
-        proxy.clone(),
-        METADATA_MAX_SIZE,
-    );
+) -> Result<Option<ReleaseUpdate>, AppError> {
+    if !cfg!(windows) { return Ok(None); }
+    // Both policies use the same public release list, including prereleases.
+    let mut request = FetchRequest::small(endpoint_for_channel(ReleaseChannel::Beta), proxy.clone(), METADATA_MAX_SIZE);
     request.deadline = Some(METADATA_TIMEOUT);
-    let bytes = engine_fetch::fetch(app, &request)
-        .await
-        .map_err(|e| failed(e.to_string()))?;
-    let metadata: serde_json::Value =
-        serde_json::from_slice(&bytes).map_err(|e| failed(e.to_string()))?;
-    build_updater(app, channel)?
-        .restore_update(metadata)
-        .map_err(|e| failed(e.to_string()))
+    request.user_agent = Some("Rayburst-Updater".into());
+    request.headers = vec!["Accept: application/vnd.github+json".into()];
+    let bytes = engine_fetch::fetch(app, &request).await
+        .map_err(|e| AppError::Updater(e.to_string()))?;
+    let releases: Vec<GithubRelease> = serde_json::from_slice(&bytes)
+        .map_err(|e| AppError::Updater(e.to_string()))?;
+    let arch = if cfg!(target_arch = "aarch64") { "arm64" } else { "x64" };
+    let mut candidates = Vec::new();
+    for release in releases {
+        if release.draft || release.prerelease != (channel == ReleaseChannel::Beta) { continue; }
+        let version = release.tag_name.trim_start_matches('v').to_string();
+        if !is_strict_semver_upgrade(&app.package_info().version.to_string(), &version) { continue; }
+        let name = format!("Rayburst_{version}_{arch}-setup.exe");
+        let expected = format!("https://github.com/jiaqiaogh/Rayburst/releases/download/{}/{}", release.tag_name, name);
+        if let Some(asset) = release.assets.into_iter().find(|a| a.name == name && a.browser_download_url == expected) {
+            if let Some(hash) = asset.digest.as_deref().and_then(|d| d.strip_prefix("sha256:")) {
+                if hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+                    candidates.push(ReleaseUpdate { version, body: release.body, date: release.published_at, download_url: expected, sha256: hash.to_ascii_lowercase() });
+                }
+            }
+        }
+    }
+    Ok(candidates.into_iter().max_by(|a,b| parse_semver(&a.version).cmp(&parse_semver(&b.version))))
 }
 
 async fn resolve_update(
@@ -325,8 +310,8 @@ async fn resolve_update(
     requested_policy: UpdatePolicy,
     proxy: &Option<String>,
 ) -> Result<Option<SelectedUpdate>, AppError> {
-    let mut current_version: Option<String> = None;
-    let mut updates: Vec<(CandidateVersion, tauri_plugin_updater::Update)> = Vec::new();
+    let current_version = app.package_info().version.to_string();
+    let mut updates: Vec<(CandidateVersion, ReleaseUpdate)> = Vec::new();
     let channels = candidate_channels_for_policy(requested_policy);
     // Channels are independent; check them together.
     let results = futures_util::future::try_join_all(
@@ -339,13 +324,12 @@ async fn resolve_update(
         let Some(update) = update else {
             continue;
         };
-        current_version.get_or_insert_with(|| update.current_version.clone());
         let candidate = CandidateVersion::new(channel, update.version.clone());
         updates.push((candidate, update));
     }
 
     let Some(best_candidate) = select_latest_candidate(
-        current_version.as_deref().unwrap_or_default(),
+        &current_version,
         updates
             .iter()
             .map(|(candidate, _)| candidate.clone())
@@ -402,7 +386,7 @@ pub async fn check_for_update(
             Some(UpdateMetadata {
                 version: u.version.clone(),
                 body: u.body.clone(),
-                date: u.date.map(|d| d.to_string()),
+                date: u.date.clone(),
                 channel: selected.channel.as_str().into(),
                 requested_channel: selected.requested_policy.as_str().into(),
             })
@@ -491,9 +475,9 @@ pub async fn download_update(app: AppHandle, version: String) -> Result<(), AppE
         return Err(AppError::Updater("Update cancelled by user".into()));
     }
     let bytes = result.map_err(|e| AppError::Updater(format!("Update download failed: {e}")))?;
-    update
-        .verify(&bytes)
-        .map_err(|e| AppError::Updater(format!("Update signature verification failed: {e}")))?;
+    if format!("{:x}", Sha256::digest(&bytes)) != update.sha256 {
+        return Err(AppError::Updater("Update SHA-256 mismatch".into()));
+    }
 
     // Installation must not depend on a second network request.
     let dl_state = app.state::<Arc<DownloadedUpdate>>();
@@ -556,7 +540,20 @@ pub async fn apply_update(app: AppHandle) -> Result<(), AppError> {
     // ── Phase 2: Install (NSIS / tar.gz replacement) ────────────────
     // On install failure, restore download functionality through the sole
     // engine lifecycle owner.
-    if let Err(e) = update.install(bytes) {
+    let install_result = (|| -> Result<(), std::io::Error> {
+        if !cfg!(windows) { return Err(std::io::Error::other("Windows installer only")); }
+        let dir = tempfile::Builder::new().prefix("rayburst-update-").tempdir()?;
+        let installer = dir.path().join("Rayburst-setup.exe");
+        std::fs::write(&installer, bytes)?;
+        let mut command = std::process::Command::new(&installer);
+        if let Some(arg) = std::env::current_exe().ok().and_then(|exe| nsis_install_dir_arg(&exe)) {
+            command.arg(arg);
+        }
+        command.spawn()?;
+        let _ = dir.keep();
+        Ok(())
+    })();
+    if let Err(e) = install_result {
         log::warn!("updater:apply install failed, attempting engine recovery: {e}");
         supervisor
             .ensure_running(
@@ -574,23 +571,7 @@ pub async fn apply_update(app: AppHandle) -> Result<(), AppError> {
     *package = None;
     log::info!("updater:apply phase=installed");
 
-    // macOS: flush icon cache after OTA bundle replacement.
-    #[cfg(target_os = "macos")]
-    {
-        use std::process::Command;
-        if let Ok(exe) = std::env::current_exe() {
-            if let Some(app_bundle) = exe
-                .parent()
-                .and_then(|p| p.parent())
-                .and_then(|p| p.parent())
-            {
-                let _ = Command::new("touch").arg(app_bundle).output();
-                let _ = Command::new("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister")
-                    .args(["-f", &app_bundle.to_string_lossy()])
-                    .output();
-            }
-        }
-    }
+    app.exit(0);
 
     Ok(())
 }
@@ -646,14 +627,14 @@ mod tests {
     #[test]
     fn endpoint_for_stable_channel_returns_latest_json() {
         let url = endpoint_for_channel(ReleaseChannel::Stable);
-        assert!(url.ends_with("/latest.json"));
+        assert!(url.ends_with("/latest"));
         assert!(url.starts_with(UPDATER_BASE_URL));
     }
 
     #[test]
     fn endpoint_for_beta_channel_returns_beta_json() {
         let url = endpoint_for_channel(ReleaseChannel::Beta);
-        assert!(url.ends_with("/beta.json"));
+        assert!(url.ends_with("?per_page=30"));
         assert!(url.starts_with(UPDATER_BASE_URL));
     }
 

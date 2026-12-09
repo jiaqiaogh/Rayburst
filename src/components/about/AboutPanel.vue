@@ -3,12 +3,13 @@ const brandLogo = '/logo.svg'
 /** @fileoverview About panel with staggered entrance animations and glass effect. */
 import { computed, ref, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NModal, NIcon } from 'naive-ui'
+import { NModal, NIcon, NButton } from 'naive-ui'
 import MTooltip from '@/components/common/MTooltip.vue'
 import { LogoGithub, HeartOutline, GlobeOutline, RocketOutline } from '@vicons/ionicons5'
 import { openUrl as openExternalUrl } from '@tauri-apps/plugin-opener'
 import { getVersion } from '@tauri-apps/api/app'
 import { getVersion as getAria2Version } from '@/api/aria2'
+import { useAppStore } from '@/stores/app'
 import { useAppMessage } from '@/composables/useAppMessage'
 import { usePanelEntrance } from '@/composables/usePanelEntrance'
 import { logger } from '@shared/logger'
@@ -19,6 +20,11 @@ const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
 const message = useAppMessage()
+const appStore = useAppStore()
+function checkUpdate() {
+  emit('close')
+  appStore.requestUpdateCheck()
+}
 const appVersion = ref('')
 const aria2Version = ref('')
 const aria2Loading = ref(true)
@@ -90,13 +96,13 @@ const links = computed(() => [
     key: 'github',
     label: 'GitHub',
     icon: LogoGithub,
-    url: 'https://github.com/AnInsomniacy/rayburst',
+    url: 'https://github.com/jiaqiaogh/Rayburst',
   },
   {
     key: 'release',
     label: t('about.release'),
     icon: RocketOutline,
-    url: 'https://github.com/AnInsomniacy/rayburst/releases',
+    url: 'https://github.com/jiaqiaogh/Rayburst/releases',
   },
   {
     key: 'support',
@@ -145,6 +151,8 @@ function openUrl(url: string) {
 
       <!-- Title -->
       <div class="about-title entrance" style="--entrance: 1">Rayburst</div>
+
+      <NButton size="small" @click="checkUpdate">{{ t('app.check-updates-now') }}</NButton>
 
       <!-- Version Badges (stacked, prominent) -->
       <div class="about-versions entrance" style="--entrance: 1">

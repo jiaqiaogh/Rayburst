@@ -34,11 +34,22 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app", "dmg", "nsis", "msi", "deb", "rpm", "appimage"],
+    "targets": [
+      "app",
+      "dmg",
+      "nsis",
+      "msi",
+      "deb",
+      "rpm",
+      "appimage"
+    ],
     "publisher": "AnInsomniacy",
     "copyright": "Copyright (c) 2025-present AnInsomniacy",
     "createUpdaterArtifacts": false,
-    "externalBin": ["binaries/aria2-next", "generated-binaries/rayburst-browser-launcher"],
+    "externalBin": [
+      "binaries/aria2-next",
+      "generated-binaries/rayburst-browser-launcher"
+    ],
     "resources": [
       "data/ed2k-bootstrap/server.met",
       "data/ed2k-bootstrap/nodes.dat",
@@ -47,10 +58,17 @@
       "native-messaging/manifests/chromium.json",
       "native-messaging/manifests/firefox.json"
     ],
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
     "fileAssociations": [
       {
-        "ext": ["torrent"],
+        "ext": [
+          "torrent"
+        ],
         "name": "BitTorrent",
         "mimeType": "application/x-bittorrent",
         "description": "BitTorrent File",
@@ -124,13 +142,14 @@
     }
   },
   "plugins": {
-    "updater": {
-      "endpoints": ["https://github.com/AnInsomniacy/rayburst/releases/download/updater/latest.json"],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDc2MjEwNDUzQTk3OUM2NDUKUldSRnhubXBVd1FoZHUxeWtoRGJFblZaZ3V3UWZMQTYwL29CQTNySWxQMForTDA2YjN1Mk50Sk4K"
-    },
     "deep-link": {
       "desktop": {
-        "schemes": ["magnet", "ed2k", "thunder", "rayburst"]
+        "schemes": [
+          "magnet",
+          "ed2k",
+          "thunder",
+          "rayburst"
+        ]
       }
     }
   }

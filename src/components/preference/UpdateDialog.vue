@@ -11,7 +11,6 @@ import { useI18n } from 'vue-i18n'
 import { NModal, NButton, NProgress, NIcon, NText, NSpin, NTag } from 'naive-ui'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import { relaunch } from '@tauri-apps/plugin-process'
 import { getVersion } from '@tauri-apps/api/app'
 import {
   CheckmarkCircleOutline,
@@ -224,7 +223,6 @@ async function handleInstallAndRelaunch() {
   logger.info('Updater', `applying update v${version.value} channel=${ch}`)
   try {
     await invoke('apply_update')
-    await relaunch()
   } catch (e) {
     // Engine recovery is owned by the Rust supervisor. This block only
     // manages the update dialog state.

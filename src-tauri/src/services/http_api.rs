@@ -161,6 +161,7 @@ pub fn build_router(ctx: Arc<ApiContext>) -> Router {
     Router::new()
         .route("/ping", get(handle_ping))
         .route("/add", post(handle_add))
+        .route("/activate", post(handle_activate))
         .route("/downloads/capabilities", get(handle_download_capabilities))
         .route("/version", get(handle_version))
         .route("/stat", get(handle_stat))
@@ -354,6 +355,15 @@ async fn handle_download_capabilities(
     Ok(Json(
         serde_json::json!({"product":"rayburst","protocolVersion":3}),
     ))
+}
+
+async fn handle_activate(
+    State(ctx): State<Arc<ApiContext>>,
+    headers: HeaderMap,
+) -> Result<StatusCode, StatusCode> {
+    validate_bearer_token(&headers, &read_api_secret(&ctx.app))?;
+    crate::tray::request_main_window(&ctx.app, "browser-push-complete", true);
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn handle_add(

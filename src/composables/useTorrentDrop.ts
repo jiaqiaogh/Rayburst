@@ -48,7 +48,9 @@ export function listenForTorrentDrops({ enqueue, warn, t, folderDrop, folderRegi
     }
     switch (payload.type) {
       case 'enter':
-        dragState.value = inside(torrentRegion) && !inside(folderRegion ?? '__no_folder_region__') && payload.paths.some(isTorrent) ? 'accept' : 'none'
+        dragState.value = !inside(torrentRegion) || (folderRegion && inside(folderRegion))
+          ? 'none'
+          : payload.paths.some(isTorrent) ? 'accept' : 'reject'
         return
       case 'over':
         return
@@ -64,7 +66,7 @@ export function listenForTorrentDrops({ enqueue, warn, t, folderDrop, folderRegi
             return
           }
         }
-        if (!inside(torrentRegion)) return
+        if (!inside(torrentRegion) || (folderRegion && inside(folderRegion))) return
         const torrents = payload.paths.filter(isTorrent)
         if (torrents.length < payload.paths.length) warn(t('task.drop-torrent-only'))
         if (torrents.length === 0) return

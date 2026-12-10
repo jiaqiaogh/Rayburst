@@ -137,8 +137,9 @@ const isSettings = computed(() => route.matched.some((record) => record.name ===
           >
             <NIcon :size="18" aria-hidden="true"><ExtensionPuzzleOutline /></NIcon>
             <span class="sidebar-label">{{ t('navigation.extensions') }}</span>
-            <span v-if="extensionStatus !== 'offline'" class="update-indicator">
-              <span class="update-dot" :class="{ 'extension-update-dot': extensionStatus === 'update' }" />
+            <span class="update-indicator">
+              <span v-if="!compact" class="update-version">{{ extensionStatus === 'offline' ? (locale.startsWith('zh') ? '未连接' : 'Offline') : extensionStatus === 'update' ? (locale.startsWith('zh') ? '有更新' : 'Update') : (locale.startsWith('zh') ? '已连接' : 'Connected') }}</span>
+              <span class="update-dot" :class="{ 'extension-update-dot': extensionStatus === 'update', 'extension-offline-dot': extensionStatus === 'offline' }" />
             </span>
           </button>
         </template>
@@ -180,6 +181,7 @@ const isSettings = computed(() => route.matched.some((record) => record.name ===
 .update-version { font-size: 9px; white-space: nowrap; }
 .update-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
 .update-dot.extension-update-dot { background: #f59e0b; }
+.update-dot.extension-offline-dot { background: #ef4444; }
 .compact .update-indicator { position: absolute; right: 5px; top: 5px; }
 .sidebar {
   height: 100%;

@@ -103,8 +103,11 @@ async function downloadBrowserExtension() {
   showExtensions.value = true
   try {
     const { invoke } = await import('@tauri-apps/api/core')
-    await invoke<string>('download_browser_extension')
+    const status = await invoke<string>('browser_extension_status')
+    if (status !== 'offline' && status !== 'update') return
+    const path = await invoke<string>('download_browser_extension')
     message.success('Rayburst-Connect.crx ✓')
+    await invoke('show_item_in_dir', { path })
   } catch (error) {
     message.error(String(error))
   } finally {

@@ -115,7 +115,7 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
   if(!x.documentId||!x.parentDocumentId)return false;
   if(rootDocument&&x.documentId!==rootDocument&&!documents.has(x.documentId)&&!documents.has(x.parentDocumentId))return false;
   if(!rootDocument){
-   if(x.documentId===offscreenDocument)return false;
+   if(x.documentId===offscreenDocument||x.parentDocumentId!==offscreenDocument)return false;
    rootDocument=x.documentId;documents.add(rootDocument);
    diag('根文档来源补关联 document='+rootDocument+' parent='+x.parentDocumentId+' initiator='+initiator);
   }
@@ -123,11 +123,19 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
  };
  const counts={unscoped:0,scoped:0,classified:0,kind:0,method:0,policy:0,accepted:0,replayed:0};const statuses=new Set(),unscopedMedia=new Map(),frameTrace=new Set(),filteredTypes=new Map();
  const header=(headers,name)=>headers?.find(h=>h.name.toLowerCase()===name)?.value;
- const scoped=x=>x.tabId===-1&&(documents.has(x.documentId)||documents.has(x.parentDocumentId)||requests.has(x.requestId)||(rootLoaded&&!!offscreenDocument&&x.parentDocumentId===offscreenDocument&&!!x.documentId&&x.documentId!==offscreenDocument&&[...rootUrls].some(u=>httpOrigin(u)===httpOrigin(x.initiator))));
+ const scoped=x=>{
+  if(x.tabId!==-1)return false;
+  if(rootLoaded&&offscreenDocument&&x.parentDocumentId===offscreenDocument&&x.documentId&&x.documentId!==offscreenDocument&&[...rootUrls].some(u=>httpOrigin(u)===httpOrigin(x.initiator))){
+   if(!rootDocument){rootDocument=x.documentId;diag('根文档父级关联 '+rootDocument);}
+   documents.add(x.documentId);return true;
+  }
+  return documents.has(x.documentId)||documents.has(x.parentDocumentId)||requests.has(x.requestId);
+ };
  const classify=x=>Gu({url:x.url,mime:header(x.responseHeaders,'content-type'),disposition:header(x.responseHeaders,'content-disposition'),length:header(x.responseHeaders,'content-length'),contentRange:header(x.responseHeaders,'content-range'),status:x.statusCode,method:x.method,evidence:'network'},e.settings().mediaDiscovery);
  const accept=(x,requestHeaders)=>{
   counts.scoped++;if(x.type==='sub_frame'){statuses.add(`iframe HTTP ${x.statusCode} ${x.url}`);if(x.statusCode>=200&&x.statusCode<300){if(rootUrls.has(x.url)){rootLoaded=true;if(x.documentId&&x.documentId!==offscreenDocument){rootDocument=x.documentId;documents.add(x.documentId);}}const o=httpOrigin(x.url);if(o)frameOrigins.add(o);}}
   const item=classify(x);
+  if(x.type==='sub_frame'&&rootUrls.has(x.url)){const xfo=header(x.responseHeaders,'x-frame-options');const csp=header(x.responseHeaders,'content-security-policy');const ancestors=csp?.split(';').find(v=>/^\s*frame-ancestors\b/i.test(v));diag('根页嵌入策略 XFO='+(xfo||'-')+' CSP='+(ancestors||'-'));}
   if(item){counts.classified++;if(!['hls','dash'].includes(item.kind)){counts.kind++;const key=item.kind+' '+(item.mime||'-');filteredTypes.set(key,(filteredTypes.get(key)||0)+1);}else if(item.method!=='GET')counts.method++;else if(!i(url,item.url))counts.policy++;}
   if(item&&['hls','dash'].includes(item.kind)&&item.method==='GET'&&i(url,item.url)&&items.size<100){
    counts.accepted++;item.context=Ag(item.url,requestHeaders||[],e.settings());
@@ -197,7 +205,7 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
   if(!result?.ok)throw Error('离屏文档未就绪');
   const deadline=Date.now()+timeout;
   while(Date.now()<deadline){signal.throwIfAborted();await batchSleep(50);if(items.size&&Date.now()-lastChange>=800)break;}signal.throwIfAborted();
-  if(!items.size)throw Error('离屏探测未发现资源（网站可能禁止 iframe 或需要播放器交互）');
+  if(!items.size)throw Error(rootDocument?'页面已关联，但未发现支持的媒体资源':'根页面未确认执行，可能不支持 iframe 嵌入');
   return {items:[...items.values()],title};
  }finally{
   for(const status of [...statuses].slice(0,10))diag(status);

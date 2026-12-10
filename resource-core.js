@@ -4,9 +4,9 @@ globalThis.rayburstResourceCore=Object.freeze({
  createSession(){
   let preferred=null;
   return {
-   async discover(address,{diag,signal,usable,staticDiscover,offscreenDiscover,tabDiscover}){
-    const routes={static:staticDiscover,offscreen:offscreenDiscover,tab:tabDiscover};
-    const order=[...new Set([preferred,'static','offscreen','tab'].filter(Boolean))];
+   async discover(address,{diag,signal,usable,staticDiscover,offscreenDiscover}){
+    const routes={static:staticDiscover,offscreen:offscreenDiscover};
+    const order=[...new Set([preferred,'static','offscreen'].filter(Boolean))];
     let title='',lastError;
     for(const route of order){
      signal.throwIfAborted();
@@ -22,7 +22,7 @@ globalThis.rayburstResourceCore=Object.freeze({
      }catch(err){signal.throwIfAborted();lastError=err;diag(route+' 探测失败 '+String(err.message||err));}
     }
     preferred=null;
-    throw lastError||Error('未返回有效资源和标题');
+    throw Error('后台探测未取得有效资源（不创建标签页）'+(lastError?'：'+String(lastError.message||lastError):''));
    }
   };
  }

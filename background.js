@@ -186,7 +186,7 @@ async function batchRun(req){
  batchRunning=true;const controller=new AbortController();batchController=controller;const signal=controller.signal;const state={running:true,template,start,end,total:end-start+1,done:0,added:0,errors:[],logs:[],auto:!!req.auto};const seen=new Set(),probeIds=new Set();let staticMisses=0;
  const keep=setInterval(()=>d.runtime.getPlatformInfo().catch(()=>{}),20000);
  try{await batchStatus(state);await e.ensureConfig();if(!await e.client.isReady()){await e.activate();for(let k=0;k<60&&!await e.client.isReady();k++){signal.throwIfAborted();await batchSleep(1000);}if(!await e.client.isReady())throw Error('主程序未连接，请检查关联及密钥');}
- const dynamicGate=batchGate(5), validationGate=batchGate(5), submitGate=batchGate(1);
+ const dynamicGate=batchGate(10), validationGate=batchGate(10), submitGate=batchGate(1);
  let cursor=start;const completed=new Set();
  async function processEpisode(index){
  for(let attempt=0;attempt<3;attempt++){
@@ -229,7 +229,7 @@ async function batchRun(req){
  }
  }
  async function worker(){while(cursor<=end&&!signal.aborted){const index=cursor++;try{await processEpisode(index);}finally{if(!signal.aborted)state.done++;await batchStatus(state);}}}
- await Promise.all(Array.from({length:Math.min(10,state.total)},()=>worker()));
+ await Promise.all(Array.from({length:Math.min(20,state.total)},()=>worker()));
  }finally{clearInterval(keep);await Promise.allSettled([...probeIds].map(id=>e.client.cancelMediaProbe(id)));await d.offscreen.closeDocument().catch(()=>{});batchOffscreenReady=null;batchController=null;batchRunning=false;state.running=false;state.stopped=signal.aborted;await batchStatus(state);if(state.added>0&&!signal.aborted)await rayburstActivateCompletedPush();}
 }
 d.runtime.onMessage.addListener((req,sender,reply)=>{if(!['RAYBURST_BATCH_URL','RAYBURST_BATCH_STOP'].includes(req?.type)||sender.id!==d.runtime.id||!sender.url?.startsWith(d.runtime.getURL('')))return;if(req.type==='RAYBURST_BATCH_STOP'){batchController?.abort();reply({ok:true});return;}if(batchRunning){reply({ok:false});return;}batchRun(req).catch(async err=>{await batchStatus({running:false,errors:[String(err.message||err)],done:0,added:0,total:0})});reply({ok:true});});

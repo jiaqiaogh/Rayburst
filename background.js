@@ -186,10 +186,10 @@ async function batchRun(req){
  batchRunning=true;const controller=new AbortController();batchController=controller;const signal=controller.signal;const state={running:true,template,start,end,total:end-start+1,done:0,added:0,errors:[],logs:[],auto:!!req.auto};const seen=new Set(),probeIds=new Set();let staticMisses=0;
  const keep=setInterval(()=>d.runtime.getPlatformInfo().catch(()=>{}),20000);
  try{await batchStatus(state);await e.ensureConfig();if(!await e.client.isReady()){await e.activate();for(let k=0;k<60&&!await e.client.isReady();k++){signal.throwIfAborted();await batchSleep(1000);}if(!await e.client.isReady())throw Error('主程序未连接，请检查关联及密钥');}
- const dynamicGate=batchGate(10), validationGate=batchGate(10), submitGate=batchGate(1);
- let cursor=start;const completed=new Set();
- async function processEpisode(index){
- for(let attempt=0;attempt<3;attempt++){
+ const dynamicGate=batchGate(10), validationGate=batchGate(5), submitGate=batchGate(1);
+ let cursor=start;const completed=new Set(), retryQueue=[];
+ async function processEpisode(index,retry=false){
+ for(let attempt=0;attempt<(retry?2:1);attempt++){
  let submitted=false;const episodeStart=Date.now();
 
  const diag=message=>{state.logs.push(`${index}: ${String(message).slice(0,1500)}`);if(state.logs.length>1000)state.logs.shift();};
@@ -225,11 +225,13 @@ async function batchRun(req){
  });
  });diag('本集耗时 '+(Date.now()-episodeStart)+'ms');return;
 
- }catch(err){if(signal.aborted)return;diag('尝试失败 '+String(err.message||err));if(submitted||attempt===2){state.errors.push(`${index}: ${String(err.message||err)}`);return;}await batchSleep(250*(attempt+1));}
+ }catch(err){if(signal.aborted)return;diag('尝试失败 '+String(err.message||err));if(submitted||(retry&&attempt===1)){state.errors.push(`${index}: ${String(err.message||err)}`);return;}if(!retry){retryQueue.push(index);diag('首轮失败，等待低并发补探');return;}await batchSleep(250*(attempt+1));}
  }
  }
- async function worker(){while(cursor<=end&&!signal.aborted){const index=cursor++;try{await processEpisode(index);}finally{if(!signal.aborted)state.done++;await batchStatus(state);}}}
+ async function worker(){while(cursor<=end&&!signal.aborted){const index=cursor++;try{await processEpisode(index);}finally{if(!signal.aborted&&!retryQueue.includes(index))state.done++;await batchStatus(state);}}}
  await Promise.all(Array.from({length:Math.min(20,state.total)},()=>worker()));
+ let retryCursor=0;async function retryWorker(){while(retryCursor<retryQueue.length&&!signal.aborted){const index=retryQueue[retryCursor++];try{await processEpisode(index,true);}finally{if(!signal.aborted)state.done++;await batchStatus(state);}}}
+ await Promise.all(Array.from({length:Math.min(2,retryQueue.length)},()=>retryWorker()));
  }finally{clearInterval(keep);await Promise.allSettled([...probeIds].map(id=>e.client.cancelMediaProbe(id)));await d.offscreen.closeDocument().catch(()=>{});batchOffscreenReady=null;batchController=null;batchRunning=false;state.running=false;state.stopped=signal.aborted;await batchStatus(state);if(state.added>0&&!signal.aborted)await rayburstActivateCompletedPush();}
 }
 d.runtime.onMessage.addListener((req,sender,reply)=>{if(!['RAYBURST_BATCH_URL','RAYBURST_BATCH_STOP'].includes(req?.type)||sender.id!==d.runtime.id||!sender.url?.startsWith(d.runtime.getURL('')))return;if(req.type==='RAYBURST_BATCH_STOP'){batchController?.abort();reply({ok:true});return;}if(batchRunning){reply({ok:false});return;}batchRun(req).catch(async err=>{await batchStatus({running:false,errors:[String(err.message||err)],done:0,added:0,total:0})});reply({ok:true});});

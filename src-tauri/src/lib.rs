@@ -560,6 +560,27 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
+    // Start extension communication independently of engine initialization.
+    let api_app = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        if let Some(state) = api_app.try_state::<services::config::RuntimeConfigState>() {
+            if let Ok(store) = api_app.store("config.json") {
+                if let Some(prefs) = store.get("preferences") {
+                    let _ = state.refresh_from_json(&prefs).await;
+                }
+            }
+        }
+        for attempt in 1..=3 {
+            match services::http_api::ensure_listener(&api_app).await {
+                Ok(port) => { log::info!("startup: extension API ready on {port}"); return; }
+                Err(error) => log::warn!("startup: extension API attempt {attempt}: {error}"),
+            }
+            if attempt < 3 { tokio::time::sleep(std::time::Duration::from_secs(1)).await; }
+        }
+        let port = services::http_api::read_extension_api_port(&api_app).await;
+        services::http_api::emit_bind_failed(&api_app, port);
+    });
+
     // ── GeoIP: load bundled DB-IP Country Lite for peer country flags ─
     let geoip_state = commands::geoip::init_geoip(&app.handle().clone());
     app.manage(geoip_state);

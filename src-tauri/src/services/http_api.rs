@@ -878,6 +878,23 @@ pub async fn restart_on_port(app: &AppHandle, new_port: u16) -> Result<u16, AppE
     Ok(port)
 }
 
+/// Ensure the configured listener exists without restarting a healthy listener.
+pub async fn ensure_listener(app: &AppHandle) -> Result<u16, AppError> {
+    let state = app.try_state::<HttpApiState>()
+        .ok_or_else(|| AppError::Engine("HttpApiState not managed".into()))?;
+    let port = read_extension_api_port(app).await;
+    let remote = read_extension_api_allow_remote_access(app).await;
+    let mut guard = state.0.lock().await;
+    if let Some(handle) = guard.as_ref() {
+        if handle.port() == port && handle.allow_remote_access() == remote && !handle.join_handle.is_finished() {
+            return Ok(port);
+        }
+    }
+    if let Some(handle) = guard.take() { handle.stop().await; }
+    *guard = Some(spawn_http_api(app.clone(), port, remote).await?);
+    Ok(port)
+}
+
 /// Tells the UI that the extension API could not listen on its port.
 pub fn emit_bind_failed(app: &AppHandle, port: u16) {
     let _ = app.emit(

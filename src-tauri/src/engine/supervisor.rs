@@ -448,7 +448,12 @@ impl EngineSupervisor {
                     let _ = changed;
                     Err(cancelled_error())
                 }
-                result = services::on_engine_ready(app) => result,
+                result = tokio::time::timeout(Duration::from_secs(45), services::on_engine_ready(app)) => {
+                    match result {
+                        Ok(result) => result,
+                        Err(_) => Err(AppError::Io("Engine initialization timed out".into())),
+                    }
+                },
             };
             if let Err(error) = initialization {
                 if is_cancelled_error(&error) {
@@ -464,6 +469,10 @@ impl EngineSupervisor {
                     log::error!(
                         "engine_supervisor: cleanup after initialization failure failed: {stop_error}"
                     );
+                }
+                if matches!(&error, AppError::Io(message) if message == "Engine initialization timed out") && attempt < START_ATTEMPTS {
+                    last_failure = Some(failure);
+                    continue;
                 }
                 return self.fail(app, operation_id, attempt, cause, failure);
             }

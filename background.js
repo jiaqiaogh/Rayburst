@@ -171,6 +171,12 @@ async function batchDynamic(url,diag){
   if(created)await d.offscreen.closeDocument().catch(()=>{});
  }
 }
+// Bounded pipeline: static requests overlap; offscreen discovery remains isolated.
+function batchGate(limit){
+ let active=0;const waiting=[];
+ return async fn=>{if(active>=limit)await new Promise(resolve=>waiting.push(resolve));else active++;
+ try{return await fn();}finally{const next=waiting.shift();if(next)next();else active--;}};
+}
 async function batchRun(req){
  if(batchRunning)throw Error('已有批量探测正在运行');
  const start=Number(req.start),end=Number(req.end),template=String(req.template);
@@ -179,13 +185,20 @@ async function batchRun(req){
  batchRunning=true;const state={running:true,total:end-start+1,done:0,added:0,errors:[],logs:[],auto:!!req.auto};const seen=new Set();
  const keep=setInterval(()=>d.runtime.getPlatformInfo().catch(()=>{}),20000);
  try{await batchStatus(state);await e.ensureConfig();if(!await e.client.isReady()){await e.activate();for(let k=0;k<60&&!await e.client.isReady();k++)await batchSleep(1000);if(!await e.client.isReady())throw Error('主程序未连接，请检查关联及密钥');}
- for(let index=start;index<=end;index++){
+ const dynamicGate=batchGate(1), validationGate=batchGate(2), submitGate=batchGate(1);
+ let cursor=start;const completed=new Set();
+ async function processEpisode(index){
+ for(let attempt=0;attempt<3;attempt++){
+ let submitted=false;
+
  const diag=message=>{state.logs.push(`${index}: ${String(message).slice(0,1500)}`);if(state.logs.length>1000)state.logs.shift();};
  try{const url=new URL(template.replace(/(?:\{n\}|\[n\])/gi,String(index)));if(url.origin!==first.origin)throw Error('网址必须保持同一站点');
- diag('实际网址 '+url.href);await batchStatus(state);
+ diag('实际网址 '+url.href+' 尝试 '+(attempt+1));await batchStatus(state);
  let discovery;try{discovery=await batchDiscover(url.href,diag);diag('静态资源 '+discovery.items.length+'，类型 '+discovery.items.map(x=>x.kind).join(','));}catch(err){diag('静态失败 '+String(err.message||err));discovery={items:[],title:''};}
- if(!discovery.items.some(item=>['hls','dash'].includes(item.kind))){diag('开始离屏探测');await batchStatus(state);const staticTitle=discovery.title;const dynamic=await batchDynamic(url.href,diag);discovery={...dynamic,title:dynamic.title?.trim()||staticTitle};}
+ if(!discovery.items.some(item=>['hls','dash'].includes(item.kind))){diag('开始离屏探测');await batchStatus(state);const staticTitle=discovery.title;const dynamic=await dynamicGate(()=>batchDynamic(url.href,diag));discovery={...dynamic,title:dynamic.title?.trim()||staticTitle};}
  const {items,title}=discovery;if(!items.length)throw Error('后台动态探测超时，未发现资源');
+ if(!completed.has(index)){completed.add(index);state.discovered=completed.size;await batchStatus(state);}
+ await validationGate(async()=>{
  const name=(title?.trim()||url.hostname).slice(0,512);
  const filename=Rl(name.replace(/[/\\]+/g,' '))||url.hostname;
  diag('媒体标题 '+name);
@@ -202,11 +215,20 @@ async function batchRun(req){
  candidates.sort((a,b)=>b.probe.presentation.durationMs-a.probe.presentation.durationMs||master(b.item)-master(a.item)||b.track.height-a.track.height||b.track.bandwidth-a.track.bandwidth);
  const best=candidates[0];for(const other of candidates.slice(1))await e.client.cancelMediaProbe(other.id).catch(()=>{});
  if(!best)throw Error('未发现可确认的完整视频');
+ await submitGate(async()=>{
+ if(seen.has(best.item.url)){await e.client.cancelMediaProbe(best.id).catch(()=>{});throw Error('重复资源');}
+ // Do not retry ambiguous submissions: a task may already exist on the desktop.
+ submitted=true;
  const result=await e.client.submitMediaProbe(best.id,{submissionId:crypto.randomUUID(),selection:{...best.probe.presentation.defaults,videoId:best.track.id}});
  if(!result.gid)throw Error('桌面端未返回任务ID');seen.add(best.item.url);state.added++;if(!req.auto)await e.client.pauseTask(result.gid);
+ });
+ });return;
 
- }catch(err){state.errors.push(`${index}: ${String(err.message||err)}`)}finally{state.done++;await batchStatus(state);}
+ }catch(err){diag('尝试失败 '+String(err.message||err));if(submitted||attempt===2){state.errors.push(`${index}: ${String(err.message||err)}`);return;}await batchSleep(1000*(attempt+1));}
  }
+ }
+ async function worker(){while(cursor<=end){const index=cursor++;try{await processEpisode(index);}finally{state.done++;await batchStatus(state);}}}
+ await Promise.all(Array.from({length:Math.min(4,state.total)},()=>worker()));
  }finally{clearInterval(keep);batchRunning=false;state.running=false;await batchStatus(state);if(state.added>0)await rayburstActivateCompletedPush();}
 }
 d.runtime.onMessage.addListener((req,sender,reply)=>{if(req?.type!=='RAYBURST_BATCH_URL'||sender.id!==d.runtime.id||!sender.url?.startsWith(d.runtime.getURL('')))return;batchRun(req).catch(async err=>{await batchStatus({running:false,errors:[String(err.message||err)],done:0,added:0,total:0})});reply({ok:true});});

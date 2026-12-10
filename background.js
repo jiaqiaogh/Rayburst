@@ -232,12 +232,12 @@ function batchGate(limit){
 }
 async function batchPushAll(){
  if(batchRunning)return;
- batchRunning=true;let state;
+ batchRunning=true;let state;const prepared=[];
  try{
  state=(await d.storage.session.get('rayburstBatch')).rayburstBatch;
  if(!state?.results?.length||state.running||state.done!==state.total)return;
  state.pushing=true;await batchStatus(state);await e.ensureConfig();
- for(const row of state.results){
+ for(const row of [...state.results].sort((a,b)=>a.index-b.index)){
  if(row.status!=='ready')continue;
  let id;
  try{
@@ -256,14 +256,19 @@ async function batchPushAll(){
  valid.sort((a,b)=>b.probe.presentation.durationMs-a.probe.presentation.durationMs||b.track.height-a.track.height||b.track.bandwidth-a.track.bandwidth);
  const best=valid[0];if(!best)throw Error('未发现可确认的完整视频');
  for(const other of valid.slice(1))await e.client.cancelMediaProbe(other.id).catch(()=>{});
- id=best.id;const {probe,track}=best;row.source=best.source;
- row.status='submitting';await batchStatus(state);
+ id=best.id;row.source=best.source;prepared.push({row,best});
+ }catch(err){state.errors.push(row.index+': '+String(err.message||err));if(id)await e.client.cancelMediaProbe(id).catch(()=>{});}
+ }
+ for(const {row,best} of prepared){
+ const {id,probe,track}=best;
+ try{
+ row.status='submitting';
  const result=await e.client.submitMediaProbe(id,{submissionId:row.submissionId,selection:{...probe.presentation.defaults,videoId:track.id}});
  if(!result.gid)throw Error('桌面端未返回任务ID');
  row.status='pushed';state.added++;
- }catch(err){row.status=row.status==='submitting'?'uncertain':'ready';state.errors.push(row.index+': '+String(err.message||err));if(id)await e.client.cancelMediaProbe(id).catch(()=>{});}
- await batchStatus(state);
+ }catch(err){row.status='uncertain';state.errors.push(row.index+': '+String(err.message||err));await e.client.cancelMediaProbe(id).catch(()=>{});}
  }
+ await batchStatus(state);
  if(state.added)await rayburstActivateCompletedPush();
  }catch(err){if(state)state.errors.push(String(err.message||err));}finally{batchRunning=false;if(state){state.pushing=false;await batchStatus(state);}}
 }

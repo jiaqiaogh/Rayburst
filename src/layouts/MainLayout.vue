@@ -7,6 +7,7 @@ import { onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
 import { useEngineStore } from '@/stores/engine'
+import { getVersion } from '@tauri-apps/api/app'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { listen } from '@tauri-apps/api/event'
 import { logger } from '@shared/logger'
@@ -98,6 +99,8 @@ const pageTitle = computed(() =>
     : t('navigation.settings'),
 )
 const showAbout = ref(false)
+const sidebarVersion = ref('')
+onMounted(async () => { sidebarVersion.value = await getVersion() })
 const showExtensions = ref(false)
 const extensionDownloading = ref(false)
 async function downloadBrowserExtension() {
@@ -832,7 +835,7 @@ onUnmounted(() => {
       <!-- The brand sits where the sidebar begins; its mark lines up with the navigation icons. -->
       <h2 class="sidebar-brand" data-tauri-drag-region>
         <img class="sidebar-brand-mark" src="/logo.svg" alt="" width="25" height="25" draggable="false" />
-        <span class="sidebar-brand-name">Rayburst</span>
+        <span class="sidebar-brand-name">Rayburst<span v-if="sidebarVersion" class="sidebar-brand-version">v{{ sidebarVersion }}</span></span>
       </h2>
     </div>
     <AppSidebar
@@ -1060,6 +1063,7 @@ onUnmounted(() => {
   width: 25px;
   height: 25px;
 }
+.sidebar-brand-version { display: block; font-size: 10px; line-height: 12px; font-weight: 400; }
 .sidebar-brand-name {
   overflow: clip visible;
   font-size: 19px;

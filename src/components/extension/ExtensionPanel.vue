@@ -9,13 +9,10 @@ import {
   CloseOutline,
   DownloadOutline,
   LogoChrome,
-  LogoEdge,
-  OpenOutline,
   PlayCircleOutline,
   SettingsOutline,
   SpeedometerOutline,
 } from '@vicons/ionicons5'
-import { openUrl } from '@tauri-apps/plugin-opener'
 import { useAppMessage } from '@/composables/useAppMessage'
 import { getErrorMessage } from '@shared/utils/errorMessage'
 // Optimized from rayburst-connect/docs/brand/banner.png, without cropping the artwork.
@@ -24,36 +21,13 @@ import banner from '@/assets/extension-banner.webp'
 const props = defineProps<{ show: boolean; downloading?: boolean }>()
 const emit = defineEmits<{ close: []; download: [] }>()
 const brandLogo = '/logo.svg'
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const message = useAppMessage()
 const panelId = useId()
 const entering = usePanelEntrance(() => props.show)
 const imageLoaded = ref(false)
 const imageFailed = ref(false)
-
-const stores = [
-  {
-    name: 'Chrome',
-    store: 'Chrome Web Store',
-    icon: LogoChrome,
-    url: 'https://chromewebstore.google.com/detail/ofeajdebdjajhkmcmamagokecnbephhl',
-  },
-  {
-    name: 'Edge',
-    store: 'Microsoft Edge Add-ons',
-    icon: LogoEdge,
-    url: 'https://microsoftedge.microsoft.com/addons/detail/loojjolhejmakcdlbidigoniobfanjlb',
-  },
-]
-
-async function install(url: string) {
-  try {
-    await openUrl(url)
-  } catch (error) {
-    message.error(getErrorMessage(error))
-  }
-}
 
 async function openSettings() {
   emit('close')
@@ -117,28 +91,16 @@ async function openSettings() {
           </ul>
         </div>
         <nav class="extension-stores" :aria-label="t('extension.install')">
-          <a
-            v-for="(store, index) in stores"
-            :key="store.name"
-            class="extension-store entrance"
-            :style="{ '--entrance': index + 1 }"
-            :href="store.url"
-            @click.prevent="install(store.url)"
-          >
-            <span class="extension-store-icon"><NIcon :size="26" :component="store.icon" aria-hidden="true" /></span>
+          <button type="button" class="extension-store entrance" style="--entrance: 1" :disabled="downloading" :aria-busy="downloading" @click="emit('download')">
+            <span class="extension-store-icon"><NIcon :size="26" :component="LogoChrome" aria-hidden="true" /></span>
             <span class="extension-store-label">
-              <strong>{{ t('extension.add-to-browser', { browser: store.name }) }}</strong>
-              <span>{{ store.store }}</span>
+              <strong>{{ locale.startsWith('zh') ? '下载插件到本地' : 'Download extension locally' }}</strong>
             </span>
-            <NIcon class="extension-store-arrow" :size="16" :component="OpenOutline" aria-hidden="true" />
-          </a>
+            <NIcon class="extension-store-arrow" :size="16" :component="DownloadOutline" aria-hidden="true" />
+          </button>
         </nav>
       </div>
       <footer class="extension-footer entrance entrance--fade" style="--entrance: 5">
-        <NButton class="extension-packages" text :loading="downloading" :disabled="downloading" @click="emit('download')">
-          <template #icon><NIcon :size="16" :component="DownloadOutline" aria-hidden="true" /></template>
-          {{ t('extension.download-packages') }}
-        </NButton>
         <NButton class="extension-settings" text @click="openSettings">
           <template #icon><NIcon :component="SettingsOutline" aria-hidden="true" /></template>
           {{ t('extension.connection-settings') }}
@@ -304,6 +266,8 @@ async function openSettings() {
     color var(--task-motion-enter) var(--task-motion-ease),
     border-color var(--task-motion-enter) var(--task-motion-ease);
 }
+.extension-store { text-align: start; cursor: pointer; }
+.extension-store:disabled { opacity: 0.6; cursor: wait; }
 .extension-store:hover {
   border-color: var(--m3-primary);
   background: var(--m3-primary-container);
@@ -349,7 +313,7 @@ async function openSettings() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   padding: 14px 28px;
   border-top: 1px solid var(--m3-outline-variant);

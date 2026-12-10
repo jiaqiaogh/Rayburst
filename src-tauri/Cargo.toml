@@ -1,6 +1,6 @@
 [package]
 name = "rayburst"
-version = "4.1.4-beta.20"
+version = "4.1.4-beta.21"
 description = "Redefining the open-source download manager"
 authors = ["AnInsomniacy"]
 license = "MIT"

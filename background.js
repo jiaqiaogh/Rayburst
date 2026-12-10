@@ -232,41 +232,20 @@ function batchGate(limit){
 }
 async function batchPushAll(){
  if(batchRunning)return;
- batchRunning=true;let state;const prepared=[];
+ batchRunning=true;let state;
  try{
  state=(await d.storage.session.get('rayburstBatch')).rayburstBatch;
  if(!state?.results?.length||state.running||state.done!==state.total)return;
  state.pushing=true;await batchStatus(state);await e.ensureConfig();
  for(const row of [...state.results].sort((a,b)=>a.index-b.index)){
  if(row.status!=='ready')continue;
- let id;
  try{
- const valid=[];
- for(const source of row.sources||[row.source]){
- const candidateId=crypto.randomUUID();
- try{
- let probe=await e.client.createMediaProbe({id:candidateId,source});
- for(let k=0;k<67&&probe.state==='probing';k++){await batchSleep(150);probe=await e.client.getMediaProbe(candidateId);}
- if(probe.state!=='ready'||probe.presentation.live||!(probe.presentation.durationMs>0))throw Error('媒体校验未通过');
- const track=probe.presentation.tracks.filter(t=>t.type==='video'||t.type==='muxed').sort((a,b)=>b.height-a.height||b.bandwidth-a.bandwidth)[0];
- if(!track)throw Error('无视频轨道');
- valid.push({id:candidateId,probe,track,source});
- }catch{await e.client.cancelMediaProbe(candidateId).catch(()=>{});}
- }
- valid.sort((a,b)=>b.probe.presentation.durationMs-a.probe.presentation.durationMs||b.track.height-a.track.height||b.track.bandwidth-a.track.bandwidth);
- const best=valid[0];if(!best)throw Error('未发现可确认的完整视频');
- for(const other of valid.slice(1))await e.client.cancelMediaProbe(other.id).catch(()=>{});
- id=best.id;row.source=best.source;prepared.push({row,best});
- }catch(err){state.errors.push(row.index+': '+String(err.message||err));if(id)await e.client.cancelMediaProbe(id).catch(()=>{});}
- }
- for(const {row,best} of prepared){
- const {id,probe,track}=best;
- try{
+ const source=row.source;
  row.status='submitting';
- const result=await e.client.submitMediaProbe(id,{submissionId:row.submissionId,selection:{...probe.presentation.defaults,videoId:track.id}});
- if(!result.gid)throw Error('桌面端未返回任务ID');
+ const result=await e.client.addDownload({url:source.url,filename:source.filename,filenameSource:'suggested',referer:source.pageUrl,requestHeaders:source.requestContexts?.[0]?.headers||[],verify:false,ack:'early',mime:source.mime||undefined});
+ if(result.action!=='added'||!result.gid)throw Error('桌面端未确认加入任务: '+result.action);
  row.status='pushed';state.added++;
- }catch(err){row.status='uncertain';state.errors.push(row.index+': '+String(err.message||err));await e.client.cancelMediaProbe(id).catch(()=>{});}
+ }catch(err){row.status='uncertain';state.errors.push(row.index+': '+String(err.message||err));}
  }
  await batchStatus(state);
  if(state.added)await rayburstActivateCompletedPush();

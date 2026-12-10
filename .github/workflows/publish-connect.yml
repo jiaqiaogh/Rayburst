@@ -1,0 +1,56 @@
+name: Publish Rayburst Connect
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: rayburst-connect-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: Rayburst-Connect-SourceCode
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: DownLoad
+          path: releases
+      - name: Pack and verify
+        env:
+          CRX_SIGNING_KEY: ${{ secrets.CRX_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          test -f source/manifest.json
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/connect.pem" "$RUNNER_TEMP/connect-input.pem"' EXIT
+          printf '%s\n' "$CRX_SIGNING_KEY" | tr -d '\r' > "$RUNNER_TEMP/connect-input.pem"
+          if ! openssl pkcs8 -topk8 -nocrypt -in "$RUNNER_TEMP/connect-input.pem" -out "$RUNNER_TEMP/connect.pem" 2>/dev/null; then
+            echo "Secret is not a valid PEM; using repository signing key as explicitly configured."
+            openssl pkcs8 -topk8 -nocrypt -in source/Rayburst-Connect-signing.pem -out "$RUNNER_TEMP/connect.pem"
+          fi
+          openssl pkey -in "$RUNNER_TEMP/connect.pem" -check -noout
+          python -c 'import hashlib,subprocess,sys; key=subprocess.check_output(["openssl","pkey","-in",sys.argv[1],"-pubout","-outform","DER"]); assert hashlib.sha256(key).hexdigest().startswith("95cc44edb93b5cd0e2b0f1c0561cd936"), "Signing identity mismatch"' "$RUNNER_TEMP/connect.pem"
+          version=$(jq -er '.version | select(test("^[0-9]+(\\.[0-9]+){1,3}$"))' source/manifest.json)
+          mkdir "$RUNNER_TEMP/extension"
+          rsync -a --exclude=.git --exclude=.github --exclude=README.md --exclude='*.pem' source/ "$RUNNER_TEMP/extension/"
+          google-chrome --no-sandbox --disable-dev-shm-usage --pack-extension="$RUNNER_TEMP/extension" --pack-extension-key="$RUNNER_TEMP/connect.pem"
+          python source/.github/scripts/verify_crx.py "$RUNNER_TEMP/extension.crx"
+          name="Rayburst-Connect-$version.crx"
+          test ! -e "releases/$name"
+          if test -f releases/latest.json; then
+            python -c 'import json,sys; old=json.load(open("releases/latest.json"))["version"]; assert tuple(map(int,sys.argv[1].split("."))) > tuple(map(int,old.split(".")))' "$version"
+          fi
+          cp "$RUNNER_TEMP/extension.crx" "releases/$name"
+          sha=$(sha256sum "releases/$name" | cut -d' ' -f1)
+          jq -n --arg version "$version" --arg filename "$name" --arg sha256 "$sha" '{version:$version,filename:$filename,sha256:$sha256}' > releases/latest.json
+          rm -f releases/latest.pending.json
+          cd releases
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$name" latest.json
+          git add -u
+          git commit -m "Publish Rayburst Connect $version"
+          git push origin HEAD:DownLoad

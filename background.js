@@ -79,20 +79,31 @@ e.client.submitMediaProbe=async (...args)=>{
 const batchSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function batchStatus(state){await d.storage.session.set({rayburstBatch:state})}
 async function batchDiscover(url,diag,signal){
- const response=await fetch(url,{credentials:'include',signal:AbortSignal.any([signal,AbortSignal.timeout(6000)])});
- diag('静态 HTTP '+response.status+' '+response.url);
+ const get=address=>fetch(address,{credentials:'include',signal:AbortSignal.any([signal,AbortSignal.timeout(6000)])});
+ const read=async(response,limit)=>{const reader=response.body?.getReader();if(!reader)return '';let text='',size=0;const decoder=new TextDecoder();try{while(size<limit){const {done,value}=await reader.read();if(done)break;size+=value.length;text+=decoder.decode(value,{stream:true});}return text+decoder.decode();}finally{await reader.cancel().catch(()=>{});}};
+ const response=await get(url);diag('静态 HTTP '+response.status+' '+response.url);
  if(!response.ok)throw Error('HTTP '+response.status);
- const mime=response.headers.get('content-type')||'';diag('静态 MIME '+mime);
- const direct=Iu({url:response.url,mime,evidence:'network'});
- if(direct&&['hls','dash','file'].includes(direct.kind)){await response.body?.cancel();return {items:[direct],title:""};}
- const reader=response.body?.getReader();if(!reader)return {items:[],title:""};
- let html='',size=0;const decoder=new TextDecoder();try{while(size<2097152){const {done,value}=await reader.read();if(done)break;size+=value.length;html+=decoder.decode(value,{stream:true});}}finally{await reader.cancel().catch(()=>{});}
- html=html.replace(/\\\//g,'/').replace(/\\u002[fF]/g,'/').replace(/&amp;/g,'&');
+ const html=await read(response,2097152);
+ const decode=value=>String(value).replace(/\\u([0-9a-f]{4})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16))).replace(/\\\//g,'/').replace(/&amp;/g,'&');
+ const title=decode(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]||'').replace(/<[^>]+>/g,'').trim();
  const found=new Map();
- for(const match of html.matchAll(/(?:https?:\/\/|\/\/|\/|\.\.?\/)?[^\s"'<>`\\]+?\.(?:m3u8|mpd|mp4|webm|m4v|mp3|m4a)(?:\?[^\s"'<>`\\]*)?/gi)){
- try{const u=new URL(match[0],response.url);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)continue;const item=Iu({url:u.href,evidence:'network'});if(item&&['hls','dash','file'].includes(item.kind)&&i(url,item.url))found.set(item.url,item);}catch{}
+ const add=(value,source)=>{try{const u=new URL(decode(value),response.url);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||/^(localhost|127(?:\.\d+){3}|\[::1\]|0\.0\.0\.0)$/i.test(u.hostname)||u.href===response.url)return;const item=Gu({url:u.href,method:'GET',evidence:'network'},e.settings().mediaDiscovery);if(item&&['hls','dash'].includes(item.kind)&&i(url,item.url)&&!/\b(advert|preroll|midroll|trailer|preview)\b/i.test(item.url)&&found.size<100){found.set(item.url,item);diag('静态候选 '+source+' '+item.url);}}catch{}};
+ const page=new URL(response.url);
+ const episode=page.pathname.match(/^\/tv-[^/]+\/(\d+)\/ep(\d+)\.html$/i);
+ if((page.hostname==='chinaq.fun'||page.hostname==='www.chinaq.fun')&&episode){
+  try{const api=await get(new URL('/qplays/'+episode[1]+'/ep'+episode[2],page).href);diag('公开接口 HTTP '+api.status);if(api.ok){const data=JSON.parse(await read(api,1048576));for(const play of data.video_plays||[])if(typeof play.play_data==='string')add(play.play_data,'公开接口');}else await api.body?.cancel();}catch(err){signal.throwIfAborted();diag('接口未返回资源 '+String(err.message||err));}
  }
- return {items:[...found.values()].slice(0,100),title:(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]||"").trim()};
+ for(const match of html.matchAll(/\bplayer_[\w$]+\s*=\s*(\{[\s\S]*?\})\s*;?\s*<\/script>/gi)){
+  try{const player=JSON.parse(match[1]);for(const key of ['url','play_url'])if(typeof player[key]==='string')add(player[key],'播放器配置');}catch{}
+ }
+ const normalized=decode(html);
+ for(const match of normalized.matchAll(/(?:https?:\/\/|\/\/|\/|\.\.?\/)?[^\s"'<>\x60\\]+?\.(?:m3u8|mpd)(?:\?[^\s"'<>\x60\\]*)?/gi))add(match[0],'源码');
+ const items=[];
+ for(const item of [...found.values()].slice(0,8)){
+  signal.throwIfAborted();
+  try{const media=await get(item.url);if(!media.ok){await media.body?.cancel();continue;}const body=await read(media,131072);const valid=item.kind==='hls'?/^\s*#EXTM3U\b/.test(body):/<(?:\w+:)?MPD(?:\s|>)/i.test(body);if(valid){items.push(item);diag('清单验证通过 '+item.url);}else diag('拒绝非媒体清单 '+item.url);}catch(err){signal.throwIfAborted();diag('清单验证失败 '+String(err.message||err));}
+ }
+ return {items,title};
 }
 // Dynamic fallback: isolated offscreen iframe; never create browser tabs.
 async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
@@ -281,12 +292,16 @@ async function batchRun(req){
  diag('实际网址 '+url.href+' 尝试 '+(attempt+1));await batchStatus(state);
  const dynamicStart=Date.now();
  const usable=result=>result?.title?.trim()&&!/^(https?:\/\/|about:)/i.test(result.title.trim())&&result.items.some(item=>!seen.has(item.url)&&! /\b(advert|preroll|midroll|trailer|preview)\b/i.test(item.url)&&['hls','dash'].includes(item.kind));
- let discovery=await batchDynamic(url.href,diag,signal);
- if(!discovery.title){
-  try{const fallback=await batchDiscover(url.href,diag,signal);discovery.title=fallback.title;}catch(err){signal.throwIfAborted();diag('标题补读失败 '+String(err.message||err));}
- }
- if(!usable(discovery))throw Error('离屏探测未返回有效资源和标题');
- diag('动态耗时 '+(Date.now()-dynamicStart)+'ms');
+ let discovery={items:[],title:''};
+ try{discovery=await batchDiscover(url.href,diag,signal);}catch(err){signal.throwIfAborted();diag('静态解析失败 '+String(err.message||err));}
+ if(!usable(discovery)){
+  const staticTitle=discovery.title;
+  diag('静态无有效资源，调用现有离屏探测');
+  discovery=await batchDynamic(url.href,diag,signal,staticTitle);
+  if(!discovery.title)discovery.title=staticTitle;
+ }else diag('主动解析成功，跳过离屏');
+ if(!usable(discovery))throw Error('未返回有效资源和标题');
+ diag('资源探测耗时 '+(Date.now()-dynamicStart)+'ms');
  if(!discovery.title)throw Error('标题未读取');
  diag('最终标题 '+discovery.title);
  const {items,title}=discovery;if(!items.length)throw Error('后台动态探测超时，未发现资源');

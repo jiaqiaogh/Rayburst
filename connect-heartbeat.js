@@ -17,11 +17,12 @@ function rayburstStartHeartbeat(getClient) {
         method: 'POST',
         headers: { ...client.authHeaders(), 'Content-Type': 'application/json', 'X-Rayburst-Client': 'rayburst-connect' },
         body: JSON.stringify({ instance, version: chrome.runtime.getManifest().version }),
-        signal: AbortSignal.timeout(5000)
+        signal: AbortSignal.timeout(1800)
       });
     } catch (_) {} finally { busy = false; }
   }
   chrome.alarms.onAlarm.addListener(a => { if (a.name === alarm) void beat(); });
   chrome.alarms.get(alarm).then(a => { if (!a) return chrome.alarms.create(alarm, { periodInMinutes: 0.5 }); }).catch(()=>{});
+  setInterval(() => void beat(), 2000);
   void beat();
 }

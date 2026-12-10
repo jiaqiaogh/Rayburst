@@ -12,6 +12,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   frames.get(message.slot)?.remove();
   const frame = document.createElement('iframe');
   frame.allow = 'autoplay';
+  frame.name = 'rayburst-probe-'+message.slot;
   frame.src = url.href;
   frames.set(message.slot, frame);
   document.body.appendChild(frame);

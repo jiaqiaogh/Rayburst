@@ -103,13 +103,21 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
  const acceptTitle=value=>{if(typeof value==='string'&&value.trim()&&!/^(https?:\/\/|about:)/i.test(value.trim())&&value!==title&&!locked){title=value;titleChanged=Date.now();}};
  const frameOrigins=new Set();
  const httpOrigin=value=>{try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.origin:'';}catch{return '';}};
- const linked=(x,headers)=>{if(x.tabId!==-1)return false;const ref=header(headers,'referer');return !!ref&&rootUrls.has(ref);};
+ const linked=(x,headers)=>{
+  if(x.tabId!==-1)return false;
+  const ref=header(headers,'referer');
+  if(ref&&rootUrls.has(ref))return true;
+  // Cross-origin requests commonly send only the origin as Referer.
+  // Require the confirmed root and matching initiator; never accept arbitrary tabless traffic.
+  const refOrigin=httpOrigin(ref),initiator=httpOrigin(x.initiator);
+  return rootLoaded&&!!refOrigin&&refOrigin===initiator&&[...rootUrls].some(u=>httpOrigin(u)===refOrigin);
+ };
  const counts={unscoped:0,scoped:0,classified:0,kind:0,method:0,policy:0,accepted:0,replayed:0};const statuses=new Set(),unscopedMedia=new Map();
  const header=(headers,name)=>headers?.find(h=>h.name.toLowerCase()===name)?.value;
  const scoped=x=>x.tabId===-1&&(documents.has(x.documentId)||documents.has(x.parentDocumentId)||requests.has(x.requestId));
  const classify=x=>Iu({url:x.url,mime:header(x.responseHeaders,'content-type'),disposition:header(x.responseHeaders,'content-disposition'),length:header(x.responseHeaders,'content-length'),contentRange:header(x.responseHeaders,'content-range'),status:x.statusCode,method:x.method,evidence:'network'});
  const accept=(x,requestHeaders)=>{
-  counts.scoped++;if(x.type==='sub_frame'){statuses.add(`iframe HTTP ${x.statusCode} ${x.url}`);if(x.statusCode>=200&&x.statusCode<300){if(rootUrls.has(x.url))rootLoaded=true;const o=httpOrigin(x.url);if(o)frameOrigins.add(o);}}
+  counts.scoped++;if(x.type==='sub_frame'){statuses.add(`iframe HTTP ${x.statusCode} ${x.url}`);if(x.statusCode>=200&&x.statusCode<300){if(rootUrls.has(x.url)){rootLoaded=true;if(x.documentId&&x.documentId!==offscreenDocument){rootDocument=x.documentId;documents.add(x.documentId);}}const o=httpOrigin(x.url);if(o)frameOrigins.add(o);}}
   const item=classify(x);
   if(item){counts.classified++;if(!['hls','dash'].includes(item.kind))counts.kind++;else if(item.method!=='GET')counts.method++;else if(!i(url,item.url))counts.policy++;}
   if(item&&['hls','dash'].includes(item.kind)&&item.method==='GET'&&i(url,item.url)&&items.size<100){
@@ -140,16 +148,21 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
   const requestHeaders=headersByRequest.get(x.requestId)||[];
   if(scoped(x)||linked(x,requestHeaders)){if(x.documentId&&x.documentId!==offscreenDocument)documents.add(x.documentId);accept(x,requestHeaders);replay();return;}
   counts.unscoped++;
-  const item=classify(x);if(item&&['hls','dash','file'].includes(item.kind)&&unscopedMedia.size<20)unscopedMedia.set(x.requestId,`${item.kind} ${new URL(x.url).origin}${new URL(x.url).pathname}`);
+  const item=classify(x);if(item&&['hls','dash','file'].includes(item.kind)&&unscopedMedia.size<20)unscopedMedia.set(x.requestId,`${item.kind} ${new URL(x.url).origin}${new URL(x.url).pathname} initiator=${httpOrigin(x.initiator)||'-'} refererOrigin=${httpOrigin(header(requestHeaders,'referer'))||'-'} document=${x.documentId?'有':'无'} parent=${x.parentDocumentId?'有':'无'}`);
   if(pending.size<4096)pending.set(x.requestId,{response:x,headers:requestHeaders});
  };
  const finished=x=>{if(scoped(x)&&x.error)statuses.add(`网络错误 ${x.error} ${x.url}`);requests.delete(x.requestId);headersByRequest.delete(x.requestId);};
+ const committed=x=>{
+  if(x.tabId!==-1||!x.documentId)return;
+  if(rootUrls.has(x.url)&&x.parentDocumentId===offscreenDocument){rootDocument=x.documentId;documents.add(x.documentId);diag('根文档导航已关联');replay();}
+  else if(documents.has(x.parentDocumentId)){documents.add(x.documentId);replay();}
+ };
  const frame=(message,sender)=>{
   if(message?.type!=='RAYBURST_OFFSCREEN_FRAME'||sender.id!==d.runtime.id||(sender.tab&&sender.tab.id!==-1)||message.offscreenAncestor!==true)return;
   // Title messages can lack a document ID in offscreen frames. Bind them to the current root URL.
-  if(message.root===true&&rootUrls.has(sender.url))acceptTitle(message.title);
+  if(message.root===true&&message.slot===slot&&rootUrls.has(sender.url))acceptTitle(message.title);
   if(!sender.documentId)return;
-  if(message.root===true){if(!rootUrls.has(sender.url))return;rootDocument=sender.documentId;}else if(!documents.has(sender.documentId))return;
+  if(message.root===true){if(message.slot!==slot||!rootUrls.has(sender.url))return;rootDocument=sender.documentId;diag('根文档脚本已关联');}else if(!documents.has(sender.documentId))return;
   documents.add(sender.documentId);
   if(sender.documentId===rootDocument&&rootUrls.has(sender.url))acceptTitle(message.title);
   replay();
@@ -165,7 +178,7 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
   api.onBeforeSendHeaders.addListener(sent,filter,['requestHeaders','extraHeaders']);
   api.onHeadersReceived.addListener(received,filter,['responseHeaders']);
   api.onCompleted.addListener(finished,filter);api.onErrorOccurred.addListener(finished,filter);
-  d.runtime.onMessage.addListener(frame);
+  d.runtime.onMessage.addListener(frame);d.webNavigation.onCommitted.addListener(committed);
   if(!batchOffscreenReady)batchOffscreenReady=(async()=>{if(!existing.length)await d.offscreen.createDocument({url:path,reasons:['IFRAME_SCRIPTING'],justification:'Inspect media requests in isolated offscreen frames without opening browser tabs'});})();await batchOffscreenReady;created=true;
   const contexts=await d.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT'],documentUrls:[d.runtime.getURL(path)]});offscreenDocument=contexts[0]?.documentId||'';
   const result=await d.runtime.sendMessage({type:'RAYBURST_OFFSCREEN_LOAD',slot,url:target.href});
@@ -179,7 +192,7 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
   diag(`离屏上下文 ${offscreenDocument?'已识别':'未识别'}; 根页响应 ${rootLoaded?'已确认':'未确认'}; 关联来源 ${frameOrigins.size}; 文档 ${documents.size}; 补归属 ${counts.replayed}; 未归属媒体候选 ${unscopedMedia.size}`);
   for(const [id,info] of unscopedMedia)if(pending.has(id))diag(`未归属媒体 ${info}`);
   diag(`离屏: 根文档 ${rootDocument?'已识别':'未识别'}; 范围内响应 ${counts.scoped}; 未归属响应 ${counts.unscoped}; 已分类 ${counts.classified}; 类型过滤 ${counts.kind}; 方法过滤 ${counts.method}; 规则过滤 ${counts.policy}; 接受 ${counts.accepted}; 唯一资源 ${items.size}`);
-  api.onBeforeRequest.removeListener(before);api.onBeforeRedirect.removeListener(redirect);api.onBeforeSendHeaders.removeListener(sent);api.onHeadersReceived.removeListener(received);api.onCompleted.removeListener(finished);api.onErrorOccurred.removeListener(finished);d.runtime.onMessage.removeListener(frame);
+  api.onBeforeRequest.removeListener(before);api.onBeforeRedirect.removeListener(redirect);api.onBeforeSendHeaders.removeListener(sent);api.onHeadersReceived.removeListener(received);api.onCompleted.removeListener(finished);api.onErrorOccurred.removeListener(finished);d.runtime.onMessage.removeListener(frame);d.webNavigation.onCommitted.removeListener(committed);
   if(created)await d.runtime.sendMessage({type:'RAYBURST_OFFSCREEN_CLEAR',slot}).catch(()=>{});
  }
 }

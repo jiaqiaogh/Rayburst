@@ -1,1 +1,1 @@
-importScripts('connect-heartbeat.js', 'background.js');
+importScripts('connect-heartbeat.js', 'resource-core.js', 'background.js');

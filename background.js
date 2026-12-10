@@ -271,13 +271,24 @@ async function batchRun(req){
  const dynamicStart=Date.now();
  const usable=result=>result?.title?.trim()&&!/^(https?:\/\/|about:)/i.test(result.title.trim())&&result.items.some(item=>!seen.has(item.url)&&! /\b(advert|preroll|midroll|trailer|preview)\b/i.test(item.url)&&['hls','dash'].includes(item.kind));
  let discovery={items:[],title:''};
- try{discovery=await batchDiscover(url.href,diag,signal);}catch(err){signal.throwIfAborted();diag('静态解析失败 '+String(err.message||err));}
- if(!usable(discovery)){
-  const staticTitle=discovery.title;
-  diag('静态无有效资源，调用现有离屏探测');
-  discovery=await batchDynamic(url.href,diag,signal,staticTitle);
-  if(!discovery.title)discovery.title=staticTitle;
- }else diag('主动解析成功，跳过离屏');
+ discovery=await rayburstResourceCore.discover(url.href,{diag,signal,usable,staticDiscover:batchDiscover,offscreenDiscover:batchDynamic,tabDiscover:async(address,log,abort,initialTitle)=>{
+  const tab=await d.tabs.create({url:address,active:false});
+  try{
+   const deadline=Date.now()+15000;
+   let result={items:[],title:initialTitle},lastKey='',lastChange=Date.now();
+   while(Date.now()<deadline){
+    abort.throwIfAborted();
+    const current=await d.tabs.get(tab.id);
+    const items=await t.run(store=>store.candidates.filter(item=>item.tabId===tab.id&&item.pageUrl===current.url&&item.method==='GET'&&['hls','dash'].includes(item.kind)&&i(address,item.url)));
+    result={items,title:current.title||initialTitle};
+    const key=items.map(item=>item.url).sort().join('\n');
+    if(key!==lastKey){lastKey=key;lastChange=Date.now();}
+    if(usable(result)&&Date.now()-lastChange>=350)return result;
+    await batchSleep(50);
+   }
+   return result;
+  }finally{await d.tabs.remove(tab.id).catch(()=>{});}
+ }});
  if(!usable(discovery))throw Error('未返回有效资源和标题');
  diag('资源探测耗时 '+(Date.now()-dynamicStart)+'ms');
  if(!discovery.title)throw Error('标题未读取');

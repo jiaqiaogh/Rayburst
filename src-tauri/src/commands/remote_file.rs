@@ -339,11 +339,13 @@ pub fn browser_extension_status() -> String {
     } else { "connected".into() }
 }
 
+#[tauri::command]
+pub async fn browser_extension_latest_version(app: tauri::AppHandle) -> Result<String, AppError> {
+    fetch_extension_release(app, true).await.map(|(_, version)| version)
+}
+
 async fn fetch_extension_release(app: tauri::AppHandle, automatic: bool) -> Result<(String, String), AppError> {
     let _guard = EXTENSION_DOWNLOAD.lock().await;
-    if automatic && browser_extension_status() == "offline" {
-        return Err(AppError::Conflict("Extension disconnected".into()));
-    }
     use sha2::{Digest, Sha256};
     #[derive(serde::Deserialize)]
     struct Latest {

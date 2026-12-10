@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Browser-to-desktop campaign with direct store and package downloads. */
-import { ref, useId } from 'vue'
+import { ref, useId, watch } from 'vue'
+import { invoke } from '@tauri-apps/api/core'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { usePanelEntrance } from '@/composables/usePanelEntrance'
@@ -28,6 +29,19 @@ const panelId = useId()
 const entering = usePanelEntrance(() => props.show)
 const imageLoaded = ref(false)
 const imageFailed = ref(false)
+const latestVersion = ref('')
+watch(() => props.show, async (show, _, onCleanup) => {
+  if (!show) return
+  let active = true
+  onCleanup(() => { active = false })
+  latestVersion.value = ''
+  try {
+    const version = await invoke<string>('browser_extension_latest_version')
+    if (active) latestVersion.value = version
+  } catch {
+    if (active) latestVersion.value = '—'
+  }
+}, { immediate: true })
 
 async function openSettings() {
   emit('close')
@@ -96,6 +110,7 @@ async function openSettings() {
             <span class="extension-store-label">
               <strong>{{ locale.startsWith('zh') ? '下载插件到本地' : 'Download extension locally' }}</strong>
             </span>
+            <span class="extension-latest-version">{{ locale.startsWith('zh') ? '当前最新版本号:' : 'Latest version:' }}{{ latestVersion || '…' }}</span>
             <NIcon class="extension-store-arrow" :size="16" :component="DownloadOutline" aria-hidden="true" />
           </button>
         </nav>
@@ -294,6 +309,12 @@ async function openSettings() {
 .extension-store-label > span {
   font-size: var(--font-size-xs);
   color: var(--m3-on-surface-variant);
+}
+.extension-latest-version {
+  flex-shrink: 0;
+  font-size: var(--font-size-xs);
+  color: var(--m3-on-surface-variant);
+  white-space: nowrap;
 }
 .extension-store-arrow {
   flex-shrink: 0;

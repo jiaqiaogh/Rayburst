@@ -1,0 +1,28 @@
+name: Parser-Test Windows
+on:
+  push:
+    branches: [Parser-Test]
+    paths:
+      - 'parser-test/**'
+      - '.github/workflows/parser-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r parser-test/requirements.txt
+      - run: python -m py_compile parser-test/parser_test.py
+      - run: pip freeze > parser-test/dependencies.txt
+      - run: python -m PyInstaller --onefile --windowed --collect-all yt_dlp --name Parser-Test parser-test/parser_test.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Parser-Test-1.0.0-windows-x64
+          path: |
+            dist/Parser-Test.exe
+            parser-test/dependencies.txt

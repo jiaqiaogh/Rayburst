@@ -305,7 +305,7 @@ static EXTENSION_PRESENCE: std::sync::LazyLock<Mutex<ExtensionPresence>> =
 static EXTENSION_DOWNLOAD: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn prune_extension_clients(state: &mut ExtensionPresence) {
-    state.clients.retain(|_, (seen, _)| seen.elapsed().as_secs() < 75);
+    state.clients.retain(|_, (seen, _)| seen.elapsed().as_millis() < 2000);
     if state.clients.is_empty() { state.last_check = None; state.latest = None; }
 }
 
@@ -313,7 +313,7 @@ pub(crate) fn record_extension_heartbeat(app: tauri::AppHandle, instance: String
     let mut state = EXTENSION_PRESENCE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     prune_extension_clients(&mut state);
     state.clients.insert(instance, (std::time::Instant::now(), version));
-    if state.checking || state.last_check.is_some_and(|at| at.elapsed().as_secs() < 60) { return; }
+    if state.checking || state.last_check.is_some_and(|at| at.elapsed().as_secs() < 30) { return; }
     state.checking = true;
     state.last_check = Some(std::time::Instant::now());
     drop(state);
@@ -374,16 +374,7 @@ async fn fetch_extension_release(app: tauri::AppHandle, automatic: bool) -> Resu
     let directory = executable.parent().ok_or_else(|| AppError::Io("Missing executable directory".into()))?;
     let destination = directory.join("Rayburst-Connect.crx");
     if automatic {
-        let mut state = EXTENSION_PRESENCE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        prune_extension_clients(&mut state);
-        let newest = extension_version(&latest.version).ok_or_else(|| AppError::InvalidInput("Invalid version".into()))?;
-        let needs_update = state.clients.values().any(|(_, v)| extension_version(v).is_some_and(|v| v < newest));
-        if !needs_update { return Ok((destination.to_string_lossy().into_owned(), latest.version)); }
-        state.latest = Some(latest.version.clone());
-        drop(state);
-        if std::fs::read(&destination).is_ok_and(|bytes| format!("{:x}", Sha256::digest(&bytes)).eq_ignore_ascii_case(&latest.sha256)) {
-            return Ok((destination.to_string_lossy().into_owned(), latest.version));
-        }
+        return Ok((destination.to_string_lossy().into_owned(), latest.version));
     }
     let request = crate::services::engine_fetch::FetchRequest::small(
         format!("{ROOT}/{}?t={now}", latest.filename), None, 16 * 1024 * 1024,

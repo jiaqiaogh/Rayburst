@@ -110,7 +110,16 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
   // Cross-origin requests commonly send only the origin as Referer.
   // Require the confirmed root and matching initiator; never accept arbitrary tabless traffic.
   const refOrigin=httpOrigin(ref),initiator=httpOrigin(x.initiator);
-  return rootLoaded&&!!refOrigin&&refOrigin===initiator&&[...rootUrls].some(u=>httpOrigin(u)===refOrigin);
+  if(!rootLoaded||!initiator||![...rootUrls].some(u=>httpOrigin(u)===initiator))return false;
+  if(refOrigin&&refOrigin!==initiator)return false;
+  if(!x.documentId||!x.parentDocumentId)return false;
+  if(rootDocument&&x.documentId!==rootDocument&&!documents.has(x.documentId)&&!documents.has(x.parentDocumentId))return false;
+  if(!rootDocument){
+   if(x.documentId===offscreenDocument)return false;
+   rootDocument=x.documentId;documents.add(rootDocument);
+   diag('根文档来源补关联 document='+rootDocument+' parent='+x.parentDocumentId+' initiator='+initiator);
+  }
+  return true;
  };
  const counts={unscoped:0,scoped:0,classified:0,kind:0,method:0,policy:0,accepted:0,replayed:0};const statuses=new Set(),unscopedMedia=new Map();
  const header=(headers,name)=>headers?.find(h=>h.name.toLowerCase()===name)?.value;
@@ -137,6 +146,7 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
   const hs=x.requestHeaders||[];
   if(headersByRequest.size<4096)headersByRequest.set(x.requestId,hs);
   if(!scoped(x)&&!linked(x,hs))return;
+  if(x.documentId&&x.documentId!==offscreenDocument)documents.add(x.documentId);replay();
   const item=Iu({url:x.url,method:x.method,evidence:'network'});
   if(item&&['hls','dash'].includes(item.kind)&&item.method==='GET'&&i(url,item.url)&&items.size<100){
    item.context=Ag(item.url,hs,e.settings());
@@ -148,7 +158,7 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
   const requestHeaders=headersByRequest.get(x.requestId)||[];
   if(scoped(x)||linked(x,requestHeaders)){if(x.documentId&&x.documentId!==offscreenDocument)documents.add(x.documentId);accept(x,requestHeaders);replay();return;}
   counts.unscoped++;
-  const item=classify(x);if(item&&['hls','dash','file'].includes(item.kind)&&unscopedMedia.size<20)unscopedMedia.set(x.requestId,`${item.kind} ${new URL(x.url).origin}${new URL(x.url).pathname} initiator=${httpOrigin(x.initiator)||'-'} refererOrigin=${httpOrigin(header(requestHeaders,'referer'))||'-'} document=${x.documentId?'有':'无'} parent=${x.parentDocumentId?'有':'无'}`);
+  const item=classify(x);if(item&&['hls','dash','file'].includes(item.kind)&&unscopedMedia.size<20)unscopedMedia.set(x.requestId,`${item.kind} ${new URL(x.url).origin}${new URL(x.url).pathname} initiator=${httpOrigin(x.initiator)||'-'} refererOrigin=${httpOrigin(header(requestHeaders,'referer'))||'-'} document=${x.documentId||'-'} parent=${x.parentDocumentId||'-'}`);
   if(pending.size<4096)pending.set(x.requestId,{response:x,headers:requestHeaders});
  };
  const finished=x=>{if(scoped(x)&&x.error)statuses.add(`网络错误 ${x.error} ${x.url}`);requests.delete(x.requestId);headersByRequest.delete(x.requestId);};
@@ -180,7 +190,7 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
   api.onCompleted.addListener(finished,filter);api.onErrorOccurred.addListener(finished,filter);
   d.runtime.onMessage.addListener(frame);d.webNavigation.onCommitted.addListener(committed);
   if(!batchOffscreenReady)batchOffscreenReady=(async()=>{if(!existing.length)await d.offscreen.createDocument({url:path,reasons:['IFRAME_SCRIPTING'],justification:'Inspect media requests in isolated offscreen frames without opening browser tabs'});})();await batchOffscreenReady;created=true;
-  const contexts=await d.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT'],documentUrls:[d.runtime.getURL(path)]});offscreenDocument=contexts[0]?.documentId||'';
+  const contexts=await d.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT'],documentUrls:[d.runtime.getURL(path)]});offscreenDocument=contexts[0]?.documentId||'';diag('离屏文档 ID '+(offscreenDocument||'-'));
   const result=await d.runtime.sendMessage({type:'RAYBURST_OFFSCREEN_LOAD',slot,url:target.href});
   if(!result?.ok)throw Error('离屏文档未就绪');
   const deadline=Date.now()+timeout;

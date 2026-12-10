@@ -294,11 +294,12 @@ impl TaskService {
                 continue;
             }
             let requires_file_selection = bittorrent::needs_selection(&task);
-            if requires_file_selection
-                || task
-                    .media
-                    .as_ref()
-                    .is_some_and(|media| media.state == "awaiting-selection")
+            let unresolved_media = if task.media.as_ref().is_some_and(|media| media.state == "awaiting-selection") {
+                // Only recover tasks whose selection policy was already committed.
+                !self.get_option(&task.gid).await.is_ok_and(|options|
+                    options["media-pause-after-probe"].as_str() == Some("false"))
+            } else { false };
+            if requires_file_selection || unresolved_media
             {
                 blocked += 1;
                 continue;

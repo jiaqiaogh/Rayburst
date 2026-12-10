@@ -171,6 +171,7 @@ export function mediaStatusLabel(task: Aria2Task): I18nKey | null {
   if (!task.media) return null
   if (task.status === 'error') return 'task.status-error'
   if (task.status === 'complete') return 'task.status-complete'
+  if (task.status === 'waiting') return 'task.status-waiting'
   return mediaStateLabel[task.media.state]
 }
 

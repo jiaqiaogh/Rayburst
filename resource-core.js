@@ -1,18 +1,29 @@
-// Shared website discovery routing; browser-specific operations are injected.
+// Classify by successful discovery capability, not hostname.
+// Each batch owns its strategy; failed strategies are retried only on reclassification.
 globalThis.rayburstResourceCore=Object.freeze({
- strategy(address){
-  const host=new URL(address).hostname.toLowerCase();
-  return host==='xiaoyakankan.com'||host.endsWith('.xiaoyakankan.com')?'tab':'offscreen';
- },
- async discover(address,{diag,signal,usable,staticDiscover,offscreenDiscover,tabDiscover}){
-  let result={items:[],title:''};
-  try{result=await staticDiscover(address,diag,signal);}catch(err){signal.throwIfAborted();diag('静态解析失败 '+String(err.message||err));}
-  if(usable(result)){diag('主动解析成功，跳过离屏');return result;}
-  const title=result.title;
-  const strategy=this.strategy(address);
-  diag(strategy==='tab'?'静态无有效资源，调用普通标签页嗅探':'静态无有效资源，调用现有离屏探测');
-  result=await (strategy==='tab'?tabDiscover:offscreenDiscover)(address,diag,signal,title);
-  if(!result.title)result.title=title;
-  return result;
+ createSession(){
+  let preferred=null;
+  return {
+   async discover(address,{diag,signal,usable,staticDiscover,offscreenDiscover,tabDiscover}){
+    const routes={static:staticDiscover,offscreen:offscreenDiscover,tab:tabDiscover};
+    const order=[...new Set([preferred,'static','offscreen','tab'].filter(Boolean))];
+    let title='',lastError;
+    for(const route of order){
+     signal.throwIfAborted();
+     diag('调用探测路径 '+route);
+     try{
+      const result=await routes[route](address,diag,signal,title);
+      signal.throwIfAborted();
+      if(result.title)title=result.title;else result.title=title;
+      if(!usable(result))continue;
+      preferred=route;
+      diag('网站技术类型 '+(result.category||route)+'；后续复用 '+route);
+      return result;
+     }catch(err){signal.throwIfAborted();lastError=err;diag(route+' 探测失败 '+String(err.message||err));}
+    }
+    preferred=null;
+    throw lastError||Error('未返回有效资源和标题');
+   }
+  };
  }
 });

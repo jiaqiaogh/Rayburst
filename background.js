@@ -85,7 +85,7 @@ async function batchDiscover(url,diag,signal){
  const html=await response.text();
  const decode=value=>String(value).replace(/\\u([0-9a-fA-F]{4})/g,(_,hex)=>String.fromCharCode(parseInt(hex,16))).replace(/\\\//g,'/').replace(/&amp;/g,'&');
  const title=(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
- const candidate=(value,source,name=title)=>{try{if(!value)return null;const u=new URL(decode(value),response.url);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||/^(localhost|127(?:\.\d+){3}|\[::1\]|0\.0\.0\.0)$/i.test(u.hostname)||u.href===response.url)return null;const item=Gu({url:u.href,method:'GET',evidence:'network'},e.settings().mediaDiscovery);if(!item||!['hls','dash'].includes(item.kind)||!i(url,item.url))return null;diag('静态命中 '+source+' '+item.url);return {items:[item],title:name||title};}catch{return null;}};
+ const candidate=(value,source,name=title)=>{try{if(!value)return null;const u=new URL(decode(value),response.url);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||/^(localhost|127(?:\.\d+){3}|\[::1\]|0\.0\.0\.0)$/i.test(u.hostname)||u.href===response.url)return null;const item=Gu({url:u.href,method:'GET',evidence:'network'},e.settings().mediaDiscovery);if(!item||!['hls','dash'].includes(item.kind)||!i(url,item.url))return null;diag('静态命中 '+source+' '+item.url);return {items:[item],title:name||title,category:source==='公开接口'?'api':source==='播放器配置'?'config':'static'};}catch{return null;}};
  const page=new URL(url),episode=page.pathname.match(/^\/tv-[^/]+\/(\d+)\/ep(\d+)\.html$/i);
  if((page.hostname==='chinaq.fun'||page.hostname==='www.chinaq.fun')&&episode){
   try{const api=await get(new URL('/qplays/'+episode[1]+'/ep'+episode[2],page).href,{Referer:url});if(!api.ok)throw Error('HTTP '+api.status);const data=await api.json();const play=data.video_plays?.find(x=>x.play_data);const result=candidate(play?.play_data,'公开接口',title.replace(/\s*[-|｜].*$/,'').trim());if(result)return result;}catch(err){signal.throwIfAborted();diag('接口解析失败 '+String(err.message||err));}
@@ -104,7 +104,7 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
  signal.throwIfAborted();
  const path='offscreen.html', origin=d.runtime.getURL('/').replace(/\/$/,'');
  const slot=crypto.randomUUID();const target=new URL(url);const documents=new Set(),requests=new Map(),items=new Map(),pending=new Map(),headersByRequest=new Map(),rootUrls=new Set([target.href]);
- let title='',titleChanged=0,locked=false,rootDocument='',offscreenDocument='',lastChange=Date.now(),rootLoaded=false;
+ let title='',titleChanged=0,locked=false,rootDocument='',offscreenDocument='',lastChange=Date.now(),rootLoaded=false,rootRejected=false;
  const acceptTitle=value=>{if(typeof value==='string'&&value.trim()&&!/^(https?:\/\/|about:)/i.test(value.trim())&&value!==title&&!locked){title=value;titleChanged=Date.now();}};
  const frameOrigins=new Set();
  const httpOrigin=value=>{try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.origin:'';}catch{return '';}};
@@ -139,6 +139,7 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
  const classify=x=>Gu({url:x.url,mime:header(x.responseHeaders,'content-type'),disposition:header(x.responseHeaders,'content-disposition'),length:header(x.responseHeaders,'content-length'),contentRange:header(x.responseHeaders,'content-range'),status:x.statusCode,method:x.method,evidence:'network'},e.settings().mediaDiscovery);
  const accept=(x,requestHeaders)=>{
   counts.scoped++;if(x.type==='sub_frame'){statuses.add(`iframe HTTP ${x.statusCode} ${x.url}`);if(x.statusCode>=200&&x.statusCode<300){if(rootUrls.has(x.url)){rootLoaded=true;if(x.documentId&&x.documentId!==offscreenDocument){rootDocument=x.documentId;documents.add(x.documentId);}}const o=httpOrigin(x.url);if(o)frameOrigins.add(o);}}
+  if(x.type==='sub_frame'&&rootUrls.has(x.url)&&[401,403].includes(x.statusCode))rootRejected=true;
   const item=classify(x);
   if(x.type==='sub_frame'&&rootUrls.has(x.url)){const xfo=header(x.responseHeaders,'x-frame-options');const csp=header(x.responseHeaders,'content-security-policy');const ancestors=csp?.split(';').find(v=>/^\s*frame-ancestors\b/i.test(v));diag('根页嵌入策略 XFO='+(xfo||'-')+' CSP='+(ancestors||'-'));}
   if(item){counts.classified++;if(!['hls','dash'].includes(item.kind)){counts.kind++;const key=item.kind+' '+(item.mime||'-');filteredTypes.set(key,(filteredTypes.get(key)||0)+1);}else if(item.method!=='GET')counts.method++;else if(!i(url,item.url))counts.policy++;}
@@ -209,7 +210,7 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
   const result=await d.runtime.sendMessage({type:'RAYBURST_OFFSCREEN_LOAD',slot,url:target.href});
   if(!result?.ok)throw Error('离屏文档未就绪');
   const deadline=Date.now()+timeout;
-  while(Date.now()<deadline){signal.throwIfAborted();await batchSleep(50);if(items.size&&Date.now()-lastChange>=350)break;}signal.throwIfAborted();
+  while(Date.now()<deadline){signal.throwIfAborted();if(rootRejected)throw Error('离屏根页拒绝加载');await batchSleep(50);if(items.size&&Date.now()-lastChange>=350)break;}signal.throwIfAborted();
   if(!items.size)throw Error(rootDocument?'页面已关联，但未发现支持的媒体资源':'根页面未确认执行，可能不支持 iframe 嵌入');
   return {items:[...items.values()],title};
  }finally{
@@ -261,6 +262,7 @@ async function batchRun(req){
  try{await batchStatus(state);await e.ensureConfig();if(!await e.client.isReady()){await e.activate();for(let k=0;k<60&&!await e.client.isReady();k++){signal.throwIfAborted();await batchSleep(1000);}if(!await e.client.isReady())throw Error('主程序未连接，请检查关联及密钥');}
  const dynamicGate=batchGate(1), validationGate=batchGate(1), submitGate=batchGate(1);
  const completed=new Set();
+ const discoverySession=rayburstResourceCore.createSession();
  async function processEpisode(index){
  for(let attempt=0;attempt<3;attempt++){
  let submitted=false;const episodeStart=Date.now();
@@ -271,7 +273,7 @@ async function batchRun(req){
  const dynamicStart=Date.now();
  const usable=result=>result?.title?.trim()&&!/^(https?:\/\/|about:)/i.test(result.title.trim())&&result.items.some(item=>!seen.has(item.url)&&! /\b(advert|preroll|midroll|trailer|preview)\b/i.test(item.url)&&['hls','dash'].includes(item.kind));
  let discovery={items:[],title:''};
- discovery=await rayburstResourceCore.discover(url.href,{diag,signal,usable,staticDiscover:batchDiscover,offscreenDiscover:batchDynamic,tabDiscover:async(address,log,abort,initialTitle)=>{
+ discovery=await discoverySession.discover(url.href,{diag,signal,usable,staticDiscover:batchDiscover,offscreenDiscover:batchDynamic,tabDiscover:async(address,log,abort,initialTitle)=>{
   const tab=await d.tabs.create({url:address,active:false});
   try{
    const deadline=Date.now()+15000;

@@ -12,7 +12,7 @@ const ENGINE_SIDECAR_NAME: &str = "aria2-next";
 pub(crate) const DEFAULT_RPC_PORT: u16 = 29100;
 /// An engine left by a previous app instance exits within about a second of
 /// its parent (`stop-with-process`), releasing the RPC port.
-const RPC_PORT_RELEASE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
+const RPC_PORT_RELEASE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 const GRACEFUL_EXIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 /// A killed process can stay alive while the kernel completes pending disk I/O.
 const KILLED_EXIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
@@ -119,7 +119,7 @@ fn choose_rpc_port(configured: u16) -> u16 {
                 }
             }
         }
-        std::thread::sleep(std::time::Duration::from_millis(100));
+        std::thread::sleep(std::time::Duration::from_millis(200));
     }
     configured
 }

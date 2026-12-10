@@ -773,9 +773,17 @@ pub async fn spawn_http_api(
         [127, 0, 0, 1]
     };
     let addr = std::net::SocketAddr::from((host, port));
-    let listener = tokio::net::TcpListener::bind(addr)
-        .await
-        .map_err(|e| AppError::Io(format!("Failed to bind HTTP API on port {port}: {e}")))?;
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
+    let listener = loop {
+        match tokio::net::TcpListener::bind(addr).await {
+            Ok(listener) => break listener,
+            Err(e) if e.kind() == std::io::ErrorKind::AddrInUse
+                && tokio::time::Instant::now() < deadline => {
+                tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+            }
+            Err(e) => return Err(AppError::Io(format!("Failed to bind HTTP API on port {port}: {e}"))),
+        }
+    };
 
     let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel::<()>();
 

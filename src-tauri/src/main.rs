@@ -64,6 +64,16 @@ mod portable {
                         }
                     }
                 }
+                // The parent has exited, but its engine or TCP listeners may still be releasing.
+                let deadline = std::time::Instant::now() + Duration::from_secs(30);
+                loop {
+                    if [29100u16, 29110u16].iter().all(|port|
+                        std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, *port)).is_ok())
+                        || std::time::Instant::now() >= deadline {
+                        break;
+                    }
+                    thread::sleep(Duration::from_millis(200));
+                }
                 let backup = target.with_extension("exe.previous");
                 retry(|| fs::rename(target, &backup))?;
                 if let Err(error) = fs::copy(&exe, target) {

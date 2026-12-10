@@ -209,7 +209,7 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
   const result=await d.runtime.sendMessage({type:'RAYBURST_OFFSCREEN_LOAD',slot,url:target.href});
   if(!result?.ok)throw Error('离屏文档未就绪');
   const deadline=Date.now()+timeout;
-  while(Date.now()<deadline){signal.throwIfAborted();await batchSleep(50);if(items.size&&Date.now()-lastChange>=800)break;}signal.throwIfAborted();
+  while(Date.now()<deadline){signal.throwIfAborted();await batchSleep(50);if(items.size&&Date.now()-lastChange>=350)break;}signal.throwIfAborted();
   if(!items.size)throw Error(rootDocument?'页面已关联，但未发现支持的媒体资源':'根页面未确认执行，可能不支持 iframe 嵌入');
   return {items:[...items.values()],title};
  }finally{
@@ -300,7 +300,7 @@ async function batchRun(req){
  diag('最终标题 '+discovery.title);
  const {items,title}=discovery;if(!items.length)throw Error('后台动态探测超时，未发现资源');
  if(!completed.has(index)){completed.add(index);state.discovered=completed.size;await batchStatus(state);}
- const rawName=title.trim().replace(/\s+/g,' ');const episodeLabel=rawName.match(/第\s*0*\d+\s*集/);const prefix=rawName.split(/[_｜|]| - /)[0].replace(/正在播放|在线播放/g,'').trim();const name=(episodeLabel&&prefix?prefix+' '+episodeLabel[0]:rawName).slice(0,512);
+ const rawName=title.trim().replace(/\s+/g,' ');const episodeLabel=rawName.match(/第\s*0*\d+\s*集/);const prefix=rawName.split(/[_｜|]| - /)[0].replace(/正在播放|在线播放/g,'').replace(/第\s*0*\d+\s*集/g,'').trim();const name=(episodeLabel&&prefix?prefix+' '+episodeLabel[0]:rawName).slice(0,512);
  const filename=Rl(name.replace(/[/\\]+/g,' '));
  if(!filename)throw Error('无有效文件名');
  const candidates=items.filter(item=>!seen.has(item.url)&&! /\b(advert|preroll|midroll|trailer|preview)\b/i.test(item.url)&&['hls','dash'].includes(item.kind));

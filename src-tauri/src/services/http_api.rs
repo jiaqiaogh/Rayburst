@@ -739,7 +739,11 @@ impl HttpApiHandle {
     /// Signal the server to shut down and wait for it to finish.
     pub async fn stop(self) {
         let _ = self.shutdown_tx.send(());
-        let _ = self.join_handle.await;
+        let mut task = self.join_handle;
+        if tokio::time::timeout(std::time::Duration::from_secs(3), &mut task).await.is_err() {
+            task.abort();
+            let _ = task.await;
+        }
     }
 }
 
@@ -800,7 +804,35 @@ pub async fn spawn_http_api(
         }
     });
 
-    log::info!("http_api: listening on {addr}");
+    let client = reqwest::Client::builder().no_proxy().timeout(std::time::Duration::from_secs(2)).build();
+    let ready = match client {
+        Ok(client) => {
+            let url = format!("http://127.0.0.1:{port}/ping");
+            let mut ready = false;
+            for _ in 0..10 {
+                if let Ok(response) = client.get(&url).send().await {
+                    if response.status().is_success() {
+                        if let Ok(body) = response.json::<serde_json::Value>().await {
+                            if body["product"] == "rayburst" && body["status"] == "ok" {
+                                ready = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            }
+            ready
+        }
+        Err(_) => false,
+    };
+    if !ready {
+        let _ = shutdown_tx.send(());
+        join_handle.abort();
+        let _ = join_handle.await;
+        return Err(AppError::Io(format!("HTTP API on port {port} did not answer /ping")));
+    }
+    log::info!("http_api: ready on {addr}");
 
     Ok(HttpApiHandle {
         shutdown_tx,

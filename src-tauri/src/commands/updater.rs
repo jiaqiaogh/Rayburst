@@ -568,6 +568,11 @@ pub async fn apply_update(app: AppHandle) -> Result<(), AppError> {
     *package = None;
     log::info!("updater:apply phase=installed");
 
+    if let Some(api_state) = app.try_state::<crate::services::http_api::HttpApiState>() {
+        if let Some(handle) = api_state.0.lock().await.take() {
+            handle.stop().await;
+        }
+    }
     app.exit(0);
 
     Ok(())

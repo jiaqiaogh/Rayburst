@@ -296,7 +296,7 @@ pub(crate) async fn fetch_direct(request: &FetchRequest) -> Result<Vec<u8>, AppE
 }
 
 /// The same request without the engine.
-async fn direct(
+pub(crate) async fn direct(
     request: &FetchRequest,
     progress: Progress<'_>,
     cancelled: Cancelled<'_>,

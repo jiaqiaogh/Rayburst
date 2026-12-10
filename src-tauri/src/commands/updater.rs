@@ -282,7 +282,7 @@ async fn check_release_channel(
     request.deadline = Some(METADATA_TIMEOUT);
     request.user_agent = Some("Rayburst-Updater".into());
     request.headers = vec!["Accept: application/vnd.github+json".into()];
-    let bytes = engine_fetch::fetch(app, &request).await
+    let bytes = engine_fetch::direct(&request, &mut |_, _| {}, &|| false).await
         .map_err(|e| AppError::Updater(e.to_string()))?;
     let releases: Vec<GithubRelease> = serde_json::from_slice(&bytes)
         .map_err(|e| AppError::Updater(e.to_string()))?;
@@ -469,7 +469,7 @@ pub async fn download_update(app: AppHandle, version: String) -> Result<(), AppE
         single_connection: false,
     };
     let result =
-        engine_fetch::fetch_with(&app, &request, &mut progress, &|| cancel.is_cancelled()).await;
+        engine_fetch::direct(&request, &mut progress, &|| cancel.is_cancelled()).await;
     if cancel_state.is_cancelled() {
         log::warn!("updater:download cancelled by user");
         return Err(AppError::Updater("Update cancelled by user".into()));

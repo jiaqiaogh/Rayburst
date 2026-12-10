@@ -361,7 +361,7 @@ async fn fetch_extension_release(app: tauri::AppHandle, automatic: bool) -> Resu
     let index = crate::services::engine_fetch::FetchRequest::small(
         format!("{ROOT}/latest.json?t={now}"), None, 64 * 1024,
     );
-    let metadata = crate::services::engine_fetch::fetch(&app, &index).await?;
+    let metadata = crate::services::engine_fetch::direct(&index, &mut |_, _| {}, &|| false).await?;
     let latest: Latest = serde_json::from_slice(&metadata)
         .map_err(|e| AppError::InvalidInput(e.to_string()))?;
     if latest.version.is_empty()
@@ -381,7 +381,7 @@ async fn fetch_extension_release(app: tauri::AppHandle, automatic: bool) -> Resu
     let request = crate::services::engine_fetch::FetchRequest::small(
         format!("{ROOT}/{}?t={now}", latest.filename), None, 16 * 1024 * 1024,
     );
-    let bytes = crate::services::engine_fetch::fetch(&app, &request).await?;
+    let bytes = crate::services::engine_fetch::direct(&request, &mut |_, _| {}, &|| false).await?;
     if !format!("{:x}", Sha256::digest(&bytes)).eq_ignore_ascii_case(&latest.sha256) {
         return Err(AppError::InvalidInput("Extension SHA256 mismatch".into()));
     }

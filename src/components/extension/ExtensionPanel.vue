@@ -21,8 +21,8 @@ import { getErrorMessage } from '@shared/utils/errorMessage'
 // Optimized from rayburst-connect/docs/brand/banner.png, without cropping the artwork.
 import banner from '@/assets/extension-banner.webp'
 
-const props = defineProps<{ show: boolean }>()
-const emit = defineEmits<{ close: [] }>()
+const props = defineProps<{ show: boolean; downloading?: boolean }>()
+const emit = defineEmits<{ close: []; download: [] }>()
 const brandLogo = '/logo.svg'
 const { t } = useI18n()
 const router = useRouter()
@@ -31,7 +31,6 @@ const panelId = useId()
 const entering = usePanelEntrance(() => props.show)
 const imageLoaded = ref(false)
 const imageFailed = ref(false)
-const packagesUrl = 'https://github.com/AnInsomniacy/rayburst-connect/releases/latest'
 
 const stores = [
   {
@@ -136,10 +135,10 @@ async function openSettings() {
         </nav>
       </div>
       <footer class="extension-footer entrance entrance--fade" style="--entrance: 5">
-        <a class="extension-packages" :href="packagesUrl" @click.prevent="install(packagesUrl)">
-          <NIcon :size="16" :component="DownloadOutline" aria-hidden="true" />
+        <NButton class="extension-packages" text :loading="downloading" :disabled="downloading" @click="emit('download')">
+          <template #icon><NIcon :size="16" :component="DownloadOutline" aria-hidden="true" /></template>
           {{ t('extension.download-packages') }}
-        </a>
+        </NButton>
         <NButton class="extension-settings" text @click="openSettings">
           <template #icon><NIcon :component="SettingsOutline" aria-hidden="true" /></template>
           {{ t('extension.connection-settings') }}

@@ -37,6 +37,7 @@ import Speedometer from '@/components/layout/Speedometer.vue'
 import WindowControls from '@/components/layout/WindowControls.vue'
 import EngineRecoveryDialog from '@/components/layout/EngineRecoveryDialog.vue'
 import AboutPanel from '@/components/about/AboutPanel.vue'
+import ExtensionPanel from '@/components/extension/ExtensionPanel.vue'
 import TorrentDropOverlay from '@/components/task/TorrentDropOverlay.vue'
 import UpdateDialog from '@/components/preference/UpdateDialog.vue'
 import TaskSelectionHost from '@/components/task/TaskSelectionHost.vue'
@@ -98,20 +99,19 @@ const pageTitle = computed(() =>
 )
 const showAbout = ref(false)
 const showExtensions = ref(false)
+const extensionDownloading = ref(false)
 async function downloadBrowserExtension() {
-  if (showExtensions.value) return
-  showExtensions.value = true
+  if (extensionDownloading.value) return
+  extensionDownloading.value = true
   try {
     const { invoke } = await import('@tauri-apps/api/core')
-    const status = await invoke<string>('browser_extension_status')
-    if (status !== 'offline' && status !== 'update') return
     const path = await invoke<string>('download_browser_extension')
     message.success('Rayburst-Connect.crx ✓')
     await invoke('show_item_in_dir', { path })
   } catch (error) {
     message.error(String(error))
   } finally {
-    showExtensions.value = false
+    extensionDownloading.value = false
   }
 }
 function openAbout() {
@@ -841,7 +841,7 @@ onUnmounted(() => {
       :extensions-open="showExtensions"
       class="sidebar-slot"
       @show-about="openAbout"
-      @show-extensions="downloadBrowserExtension"
+      @show-extensions="showExtensions = true"
       @toggle-collapsed="toggleSidebar"
     />
     <header class="page-header" data-tauri-drag-region>
@@ -906,6 +906,7 @@ onUnmounted(() => {
       <Speedometer />
     </footer>
     <AboutPanel :show="showAbout" @close="showAbout = false" />
+    <ExtensionPanel :show="showExtensions" :downloading="extensionDownloading" @close="showExtensions = false" @download="downloadBrowserExtension" />
     <UpdateDialog ref="updateDialogRef" />
     <EngineRecoveryDialog />
     <TaskSelectionHost

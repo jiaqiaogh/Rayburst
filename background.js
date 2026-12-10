@@ -79,7 +79,7 @@ e.client.submitMediaProbe=async (...args)=>{
 const batchSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function batchStatus(state){await d.storage.session.set({rayburstBatch:state})}
 async function batchDiscover(url,diag,signal){
- const response=await fetch(url,{credentials:'include',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
+ const response=await fetch(url,{credentials:'include',signal:AbortSignal.any([signal,AbortSignal.timeout(6000)])});
  diag('静态 HTTP '+response.status+' '+response.url);
  if(!response.ok)throw Error('HTTP '+response.status);
  const mime=response.headers.get('content-type')||'';diag('静态 MIME '+mime);
@@ -159,8 +159,8 @@ async function batchDynamic(url,diag,signal){
   const contexts=await d.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT'],documentUrls:[d.runtime.getURL(path)]});offscreenDocument=contexts[0]?.documentId||'';
   const result=await d.runtime.sendMessage({type:'RAYBURST_OFFSCREEN_LOAD',url:target.href});
   if(!result?.ok)throw Error('离屏文档未就绪');
-  const deadline=Date.now()+25000;
-  while(Date.now()<deadline){signal.throwIfAborted();await batchSleep(200);if(items.size&&Date.now()-lastChange>=1200)break;}signal.throwIfAborted();
+  const deadline=Date.now()+15000;
+  while(Date.now()<deadline){signal.throwIfAborted();await batchSleep(100);if(items.size&&Date.now()-lastChange>=700)break;}signal.throwIfAborted();
   if(!items.size)throw Error('离屏探测未发现资源（网站可能禁止 iframe 或需要播放器交互）');
   return {items:[...items.values()],title};
  }finally{
@@ -195,7 +195,7 @@ async function batchRun(req){
  const diag=message=>{state.logs.push(`${index}: ${String(message).slice(0,1500)}`);if(state.logs.length>1000)state.logs.shift();};
  try{signal.throwIfAborted();const url=new URL(template.replace(/(?:\{n\}|\[n\])/gi,String(index)));if(url.origin!==first.origin)throw Error('网址必须保持同一站点');
  diag('实际网址 '+url.href+' 尝试 '+(attempt+1));await batchStatus(state);
- let discovery={items:[],title:''};const staticStart=Date.now();if(staticMisses<2||attempt>0){try{discovery=await batchDiscover(url.href,diag,signal);if(!discovery.items.some(x=>['hls','dash'].includes(x.kind)))staticMisses++;diag('静态资源 '+discovery.items.length+' 耗时 '+(Date.now()-staticStart)+'ms');}catch(err){signal.throwIfAborted();diag('静态失败 '+String(err.message||err));}}else diag('同批次静态无结果，优先动态');
+ let discovery={items:[],title:''};const staticStart=Date.now();if(staticMisses<2){try{discovery=await batchDiscover(url.href,diag,signal);if(!discovery.items.some(x=>['hls','dash'].includes(x.kind)))staticMisses++;diag('静态资源 '+discovery.items.length+' 耗时 '+(Date.now()-staticStart)+'ms');}catch(err){signal.throwIfAborted();diag('静态失败 '+String(err.message||err));}}else diag('同批次静态无结果，优先动态');
  if(!discovery.items.some(item=>['hls','dash'].includes(item.kind))){diag('开始离屏探测');await batchStatus(state);const staticTitle=discovery.title;const dynamic=await dynamicGate(async()=>{signal.throwIfAborted();const t=Date.now();try{return await batchDynamic(url.href,diag,signal);}finally{diag('动态耗时 '+(Date.now()-t)+'ms');}});discovery={...dynamic,title:dynamic.title?.trim()||staticTitle};}
  const {items,title}=discovery;if(!items.length)throw Error('后台动态探测超时，未发现资源');
  if(!completed.has(index)){completed.add(index);state.discovered=completed.size;await batchStatus(state);}
@@ -207,7 +207,7 @@ async function batchRun(req){
  for(const item of items){signal.throwIfAborted();if(seen.has(item.url)||/\b(advert|preroll|midroll|trailer|preview)\b/i.test(item.url)){diag('过滤: 重复或广告');continue;}
  if(!['hls','dash'].includes(item.kind)){diag('过滤: 类型 '+item.kind);continue;}
  const id=crypto.randomUUID();probeIds.add(id);try{let probe=await e.client.createMediaProbe({id,source:{url:item.url,kind:item.kind,pageUrl:url.href,title:name,filename:filename+'.mp4',mime:item.mime||'',requestContexts:item.context?[(({url,headers})=>({url,headers}))(Ag(item.url,item.context.headers,e.settings()))]:[]}});
- for(let k=0;k<40&&probe.state==='probing';k++){signal.throwIfAborted();await batchSleep(250);probe=await e.client.getMediaProbe(id);}signal.throwIfAborted();
+ for(let k=0;k<67&&probe.state==='probing';k++){signal.throwIfAborted();await batchSleep(150);probe=await e.client.getMediaProbe(id);}signal.throwIfAborted();
  if(probe.state!=='ready'||probe.presentation.live||!(probe.presentation.durationMs>0)){diag('媒体校验未通过: '+probe.state+' '+(probe.error||'')+' 时长 '+(probe.presentation?.durationMs??'未知'));await e.client.cancelMediaProbe(id).catch(()=>{});continue;}
  const tracks=probe.presentation.tracks.filter(t=>t.type==='video'||t.type==='muxed').sort((a,b)=>b.height-a.height||b.bandwidth-a.bandwidth);if(!tracks.length){diag('过滤: 无视频轨道');await e.client.cancelMediaProbe(id).catch(()=>{});continue;}
  candidates.push({id,item,probe,track:tracks[0]});
@@ -225,7 +225,7 @@ async function batchRun(req){
  });
  });diag('本集耗时 '+(Date.now()-episodeStart)+'ms');return;
 
- }catch(err){if(signal.aborted)return;diag('尝试失败 '+String(err.message||err));if(submitted||attempt===2){state.errors.push(`${index}: ${String(err.message||err)}`);return;}await batchSleep(1000*(attempt+1));}
+ }catch(err){if(signal.aborted)return;diag('尝试失败 '+String(err.message||err));if(submitted||attempt===2){state.errors.push(`${index}: ${String(err.message||err)}`);return;}await batchSleep(250*(attempt+1));}
  }
  }
  async function worker(){while(cursor<=end&&!signal.aborted){const index=cursor++;try{await processEpisode(index);}finally{if(!signal.aborted)state.done++;await batchStatus(state);}}}

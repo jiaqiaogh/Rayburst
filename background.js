@@ -121,9 +121,9 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
   }
   return true;
  };
- const counts={unscoped:0,scoped:0,classified:0,kind:0,method:0,policy:0,accepted:0,replayed:0};const statuses=new Set(),unscopedMedia=new Map();
+ const counts={unscoped:0,scoped:0,classified:0,kind:0,method:0,policy:0,accepted:0,replayed:0};const statuses=new Set(),unscopedMedia=new Map(),frameTrace=new Set();
  const header=(headers,name)=>headers?.find(h=>h.name.toLowerCase()===name)?.value;
- const scoped=x=>x.tabId===-1&&(documents.has(x.documentId)||documents.has(x.parentDocumentId)||requests.has(x.requestId));
+ const scoped=x=>x.tabId===-1&&(documents.has(x.documentId)||documents.has(x.parentDocumentId)||requests.has(x.requestId)||(rootLoaded&&!!offscreenDocument&&x.parentDocumentId===offscreenDocument&&!!x.documentId&&x.documentId!==offscreenDocument&&[...rootUrls].some(u=>httpOrigin(u)===httpOrigin(x.initiator))));
  const classify=x=>Iu({url:x.url,mime:header(x.responseHeaders,'content-type'),disposition:header(x.responseHeaders,'content-disposition'),length:header(x.responseHeaders,'content-length'),contentRange:header(x.responseHeaders,'content-range'),status:x.statusCode,method:x.method,evidence:'network'});
  const accept=(x,requestHeaders)=>{
   counts.scoped++;if(x.type==='sub_frame'){statuses.add(`iframe HTTP ${x.statusCode} ${x.url}`);if(x.statusCode>=200&&x.statusCode<300){if(rootUrls.has(x.url)){rootLoaded=true;if(x.documentId&&x.documentId!==offscreenDocument){rootDocument=x.documentId;documents.add(x.documentId);}}const o=httpOrigin(x.url);if(o)frameOrigins.add(o);}}
@@ -137,6 +137,7 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
  const replay=()=>{for(const [id,entry] of pending){if(scoped(entry.response)||linked(entry.response,entry.headers)){pending.delete(id);counts.replayed++;accept(entry.response,entry.headers);}}};
  const before=x=>{
   if(x.tabId!==-1)return;
+  if(x.type==='sub_frame'&&frameTrace.size<20)frameTrace.add('子框架请求 '+x.url+' initiator='+(x.initiator||'-')+' document='+(x.documentId||'-')+' parent='+(x.parentDocumentId||'-'));
   if(x.type==='sub_frame'&&rootUrls.has(x.url)&&(x.initiator===origin||x.parentDocumentId===offscreenDocument||x.documentId===offscreenDocument)){requests.set(x.requestId,[]);}
   else if(scoped(x)||linked(x,[])){requests.set(x.requestId,[]);if(x.documentId&&x.documentId!==offscreenDocument)documents.add(x.documentId);}
  };
@@ -155,13 +156,14 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
  };
  const received=x=>{
   if(x.tabId!==-1)return;
+  if(x.type==='sub_frame'&&frameTrace.size<20)frameTrace.add('子框架响应 '+x.statusCode+' '+x.url+' document='+(x.documentId||'-')+' parent='+(x.parentDocumentId||'-'));
   const requestHeaders=headersByRequest.get(x.requestId)||[];
   if(scoped(x)||linked(x,requestHeaders)){if(x.documentId&&x.documentId!==offscreenDocument)documents.add(x.documentId);accept(x,requestHeaders);replay();return;}
   counts.unscoped++;
   const item=classify(x);if(item&&['hls','dash','file'].includes(item.kind)&&unscopedMedia.size<20)unscopedMedia.set(x.requestId,`${item.kind} ${new URL(x.url).origin}${new URL(x.url).pathname} initiator=${httpOrigin(x.initiator)||'-'} refererOrigin=${httpOrigin(header(requestHeaders,'referer'))||'-'} document=${x.documentId||'-'} parent=${x.parentDocumentId||'-'}`);
   if(pending.size<4096)pending.set(x.requestId,{response:x,headers:requestHeaders});
  };
- const finished=x=>{if(scoped(x)&&x.error)statuses.add(`网络错误 ${x.error} ${x.url}`);requests.delete(x.requestId);headersByRequest.delete(x.requestId);};
+ const finished=x=>{if(x.tabId===-1&&x.error&&x.type==='sub_frame'&&frameTrace.size<20)frameTrace.add('子框架错误 '+x.error+' '+x.url);if(scoped(x)&&x.error)statuses.add(`网络错误 ${x.error} ${x.url}`);requests.delete(x.requestId);headersByRequest.delete(x.requestId);};
  const committed=x=>{
   if(x.tabId!==-1||!x.documentId)return;
   if(rootUrls.has(x.url)&&x.parentDocumentId===offscreenDocument){rootDocument=x.documentId;documents.add(x.documentId);diag('根文档导航已关联');replay();}
@@ -199,6 +201,8 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
   return {items:[...items.values()],title};
  }finally{
   for(const status of [...statuses].slice(0,10))diag(status);
+  for(const trace of frameTrace)diag(trace);
+  if(!items.size){const types={};for(const {response:r} of pending.values()){const key=r.type+' '+(header(r.responseHeaders,'content-type')||'-').split(';')[0];types[key]=(types[key]||0)+1;}diag('未归属响应类型 '+JSON.stringify(types));}
   diag(`离屏上下文 ${offscreenDocument?'已识别':'未识别'}; 根页响应 ${rootLoaded?'已确认':'未确认'}; 关联来源 ${frameOrigins.size}; 文档 ${documents.size}; 补归属 ${counts.replayed}; 未归属媒体候选 ${unscopedMedia.size}`);
   for(const [id,info] of unscopedMedia)if(pending.has(id))diag(`未归属媒体 ${info}`);
   diag(`离屏: 根文档 ${rootDocument?'已识别':'未识别'}; 范围内响应 ${counts.scoped}; 未归属响应 ${counts.unscoped}; 已分类 ${counts.classified}; 类型过滤 ${counts.kind}; 方法过滤 ${counts.method}; 规则过滤 ${counts.policy}; 接受 ${counts.accepted}; 唯一资源 ${items.size}`);

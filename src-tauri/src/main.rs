@@ -30,7 +30,7 @@ fn main() {
 
 #[cfg(all(windows, target_arch = "x86_64", not(debug_assertions)))]
 mod portable {
-    use std::{fs, io, path::Path, process::Command, thread, time::Duration};
+    use std::{fs, io, path::Path, thread, time::Duration};
     fn retry(mut action: impl FnMut() -> io::Result<()>) -> io::Result<()> {
         for _ in 0..120 {
             match action() {
@@ -71,10 +71,6 @@ mod portable {
                 {
                     return Err(io::Error::other("Invalid portable update staging path"));
                 }
-                let windows = std::env::var_os("SystemRoot")
-                    .ok_or_else(|| io::Error::other("Missing SystemRoot"))?;
-                let powershell = Path::new(&windows)
-                    .join("System32/WindowsPowerShell/v1.0/powershell.exe");
                 let backup = target.with_extension("exe.previous");
                 retry(|| fs::rename(target, &backup))?;
                 if let Err(error) = fs::copy(&exe, target) {
@@ -82,39 +78,27 @@ mod portable {
                     let _ = fs::rename(&backup, target);
                     return Err(error);
                 }
-                // Delegate launch to Explorer, not to the updater's process environment.
-                // A separate helper removes the staged executable after this process exits.
-                use std::os::windows::process::CommandExt;
-                let script = r#"
-$ErrorActionPreference = 'Stop'
-$parentId = [int]$env:RAYBURST_UPDATE_PID
-$target = $env:RAYBURST_UPDATE_TARGET
-$staged = $env:RAYBURST_UPDATE_STAGED
-$backup = $env:RAYBURST_UPDATE_BACKUP
-$parent = Get-Process -Id $parentId -ErrorAction SilentlyContinue
-if ($parent) { $parent.WaitForExit() }
-$shell = New-Object -ComObject Shell.Application
-$shell.ShellExecute($target, '', (Split-Path -LiteralPath $target -Parent), 'open', 1)
-for ($i = 0; $i -lt 120; $i++) {
-    try {
-        Remove-Item -LiteralPath $staged -Force -ErrorAction Stop
-        break
-    } catch { Start-Sleep -Milliseconds 500 }
-}
-if (-not (Test-Path -LiteralPath $staged)) {
-    Remove-Item -LiteralPath (Split-Path -LiteralPath $staged -Parent) -ErrorAction SilentlyContinue
-}
-Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue
-"#;
-                if let Err(error) = Command::new(powershell)
-                    .args(["-NoProfile", "-NonInteractive", "-Command", script])
-                    .env("RAYBURST_UPDATE_PID", std::process::id().to_string())
-                    .env("RAYBURST_UPDATE_TARGET", target)
-                    .env("RAYBURST_UPDATE_STAGED", &exe)
-                    .env("RAYBURST_UPDATE_BACKUP", &backup)
-                    .creation_flags(0x08000000)
-                    .spawn()
-                {
+                let marker = target.with_extension("exe.update-cleanup");
+                let launch = (|| -> io::Result<()> {
+                    fs::write(&marker, exe.to_str().ok_or_else(|| io::Error::other("Invalid staging path"))?)?;
+                    use std::os::windows::ffi::OsStrExt;
+                    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+                    let file: Vec<u16> = target.as_os_str().encode_wide().chain(Some(0)).collect();
+                    let directory: Vec<u16> = target.parent().ok_or_else(|| io::Error::other("Missing target directory"))?
+                        .as_os_str().encode_wide().chain(Some(0)).collect();
+                    let verb: Vec<u16> = "open".encode_utf16().chain(Some(0)).collect();
+                    let result = unsafe {
+                        ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), file.as_ptr(),
+                            std::ptr::null(), directory.as_ptr(), 1)
+                    } as isize;
+                    if result <= 32 {
+                        return Err(io::Error::other(format!("ShellExecuteW failed: {result}")));
+                    }
+                    Ok(())
+                })();
+                if let Err(error) = launch {
+                    let _ = fs::write(target.with_extension("exe.update-error.log"), error.to_string());
+                    let _ = fs::remove_file(&marker);
                     let _ = fs::remove_file(target);
                     let _ = fs::rename(&backup, target);
                     return Err(error);
@@ -139,6 +123,33 @@ Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue
                 }
             }
             _ => {}
+        }
+        // Normal launches also finish interrupted update cleanup without startup arguments.
+        let marker = exe.with_extension("exe.update-cleanup");
+        if let Ok(value) = fs::read_to_string(&marker) {
+            let staged = std::path::PathBuf::from(value);
+            if staged.file_name().is_some_and(|n| n == "Rayburst.exe")
+                && staged.parent().and_then(|p| p.file_name()).and_then(|n| n.to_str())
+                    .is_some_and(|n| n.starts_with("rayburst-update-"))
+                && staged.parent().and_then(Path::parent) == exe.parent()
+            {
+                let backup = exe.with_extension("exe.previous");
+                let error_log = exe.with_extension("exe.update-error.log");
+                thread::spawn(move || {
+                    let result = retry(|| {
+                        if staged.exists() { fs::remove_file(&staged)?; }
+                        if let Some(dir) = staged.parent() {
+                            if dir.exists() { fs::remove_dir(dir)?; }
+                        }
+                        if backup.exists() { fs::remove_file(&backup)?; }
+                        Ok(())
+                    });
+                    match result {
+                        Ok(()) => { let _ = fs::remove_file(marker); }
+                        Err(error) => { let _ = fs::write(error_log, error.to_string()); }
+                    }
+                });
+            }
         }
         rayburst_lib::portable_assets::prepare()?;
         Ok(())

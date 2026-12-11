@@ -54,6 +54,23 @@ pub fn validate_filename(name: &str) -> Result<(), AppError> {
     Ok(())
 }
 
+/// Explicit batch handoff: reuse native task creation, without the add dialog.
+pub async fn submit_batch_media(app: &AppHandle, request: AddRequest, kind: &str, auto_start: bool) -> Result<AddResponse, AppError> {
+    if !matches!(kind, "hls" | "dash") || !url::Url::parse(&request.url).is_ok_and(|u| matches!(u.scheme(), "http" | "https")) {
+        return Err(AppError::InvalidInput("Unsupported batch media source".into()));
+    }
+    if let Some(name) = &request.filename { validate_filename(name)?; }
+    let prefs = preferences::load(app)?;
+    crate::commands::database_initialize(app.clone()).await?;
+    let mut options = preferences::options(&prefs, &request)?;
+    options["media"] = kind.into();
+    options["media-format"] = "mp4".into();
+    options["media-pause-after-probe"] = "false".into();
+    options["pause"] = if auto_start { "false" } else { "true" }.into();
+    let gid = submit(app, TaskInput::Uris(vec![request.url]), options, None).await?;
+    Ok(AddResponse::added(gid))
+}
+
 pub async fn dispatch(app: &AppHandle, mut request: AddRequest) -> Result<AddResponse, AppError> {
     let url = request.url.as_str();
     let parsed = url::Url::parse(url).ok();

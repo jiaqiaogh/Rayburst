@@ -161,6 +161,7 @@ pub fn build_router(ctx: Arc<ApiContext>) -> Router {
     Router::new()
         .route("/ping", get(handle_ping))
         .route("/add", post(handle_add))
+        .route("/batch-media", post(handle_batch_media))
         .route("/activate", post(handle_activate))
         .route("/extension/heartbeat", post(handle_extension_heartbeat))
         .route("/downloads/capabilities", get(handle_download_capabilities))
@@ -385,6 +386,27 @@ async fn handle_activate(
     validate_bearer_token(&headers, &read_api_secret(&ctx.app))?;
     crate::tray::request_main_window(&ctx.app, "browser-push-complete", true);
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BatchMediaRequest {
+    download: AddRequest,
+    kind: String,
+    auto_start: bool,
+}
+
+async fn handle_batch_media(
+    State(ctx): State<Arc<ApiContext>>,
+    headers: HeaderMap,
+    Json(body): Json<BatchMediaRequest>,
+) -> Result<Json<AddResponse>, StatusCode> {
+    validate_bearer_token(&headers, &read_api_secret(&ctx.app))?;
+    super::downloads::submit_batch_media(&ctx.app, body.download, &body.kind, body.auto_start)
+        .await.map(Json).map_err(|error| {
+            log::warn!("http_api: batch media submission failed: {error}");
+            match error { AppError::InvalidInput(_) => StatusCode::BAD_REQUEST, _ => StatusCode::SERVICE_UNAVAILABLE }
+        })
 }
 
 async fn handle_add(

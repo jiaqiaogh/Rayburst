@@ -876,6 +876,7 @@ onUnmounted(() => {
     <WindowControls
       v-if="!systemTitleBar"
       class="window-controls"
+      restartable
       :is-maximized="isMaximized"
       :platform="currentPlatform"
       @close="requestClose"

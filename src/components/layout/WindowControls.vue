@@ -19,6 +19,9 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useI18n } from 'vue-i18n'
 import MTooltip from '@/components/common/MTooltip.vue'
 import { usePreferenceStore } from '@/stores/preference'
+import { useEngineStore } from '@/stores/engine'
+import { relaunch } from '@tauri-apps/plugin-process'
+import { logger } from '@shared/logger'
 
 const props = withDefaults(
   defineProps<{
@@ -27,6 +30,7 @@ const props = withDefaults(
     platform: string
     /** Fixed-size windows show no maximize button. */
     maximizable?: boolean
+    restartable?: boolean
   }>(),
   { maximizable: true },
 )
@@ -39,6 +43,20 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const appWindow = getCurrentWindow()
 const preferenceStore = usePreferenceStore()
+const engineStore = useEngineStore()
+const restarting = ref(false)
+
+async function restart() {
+  if (restarting.value) return
+  restarting.value = true
+  try {
+    await engineStore.stop('appRelaunch')
+    await relaunch()
+  } catch (error) {
+    logger.error('WindowControls.restart', error)
+    restarting.value = false
+  }
+}
 
 /** macOS uses native traffic lights — hide custom controls entirely. */
 const isMac = computed(() => props.platform === 'macos')
@@ -84,6 +102,16 @@ async function close() {
 <template>
   <!-- macOS: native traffic lights provided by OS, render nothing -->
   <div v-if="!isMac" class="caption-bar" :class="{ unfocused: !isFocused }">
+    <MTooltip v-if="restartable" placement="bottom">
+      <template #trigger>
+        <button class="caption-btn" :aria-label="t('preferences.restart-now')" :disabled="restarting" @click="restart">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.5 6A5.8 5.8 0 1 0 13 11M13.5 1.5V6H9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </template>
+      {{ t('preferences.restart-now') }}
+    </MTooltip>
     <MTooltip placement="bottom">
       <template #trigger>
         <button class="caption-btn" :aria-label="t('app.menu-minimize')" @click="minimize">

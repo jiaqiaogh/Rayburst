@@ -64,6 +64,17 @@ mod portable {
                         }
                     }
                 }
+                if !exe.file_name().is_some_and(|n| n == "Rayburst.exe")
+                    || !exe.parent().and_then(|p| p.file_name()).and_then(|n| n.to_str())
+                        .is_some_and(|n| n.starts_with("rayburst-update-"))
+                    || exe.parent().and_then(Path::parent) != target.parent()
+                {
+                    return Err(io::Error::other("Invalid portable update staging path"));
+                }
+                let windows = std::env::var_os("SystemRoot")
+                    .ok_or_else(|| io::Error::other("Missing SystemRoot"))?;
+                let powershell = Path::new(&windows)
+                    .join("System32/WindowsPowerShell/v1.0/powershell.exe");
                 let backup = target.with_extension("exe.previous");
                 retry(|| fs::rename(target, &backup))?;
                 if let Err(error) = fs::copy(&exe, target) {
@@ -71,7 +82,39 @@ mod portable {
                     let _ = fs::rename(&backup, target);
                     return Err(error);
                 }
-                if let Err(error) = Command::new(target).arg("--cleanup-portable").arg(&exe).arg(&backup).spawn() {
+                // Delegate launch to Explorer, not to the updater's process environment.
+                // A separate helper removes the staged executable after this process exits.
+                use std::os::windows::process::CommandExt;
+                let script = r#"
+$ErrorActionPreference = 'Stop'
+$parentId = [int]$env:RAYBURST_UPDATE_PID
+$target = $env:RAYBURST_UPDATE_TARGET
+$staged = $env:RAYBURST_UPDATE_STAGED
+$backup = $env:RAYBURST_UPDATE_BACKUP
+$parent = Get-Process -Id $parentId -ErrorAction SilentlyContinue
+if ($parent) { $parent.WaitForExit() }
+$shell = New-Object -ComObject Shell.Application
+$shell.ShellExecute($target, '', (Split-Path -LiteralPath $target -Parent), 'open', 1)
+for ($i = 0; $i -lt 120; $i++) {
+    try {
+        Remove-Item -LiteralPath $staged -Force -ErrorAction Stop
+        break
+    } catch { Start-Sleep -Milliseconds 500 }
+}
+if (-not (Test-Path -LiteralPath $staged)) {
+    Remove-Item -LiteralPath (Split-Path -LiteralPath $staged -Parent) -ErrorAction SilentlyContinue
+}
+Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue
+"#;
+                if let Err(error) = Command::new(powershell)
+                    .args(["-NoProfile", "-NonInteractive", "-Command", script])
+                    .env("RAYBURST_UPDATE_PID", std::process::id().to_string())
+                    .env("RAYBURST_UPDATE_TARGET", target)
+                    .env("RAYBURST_UPDATE_STAGED", &exe)
+                    .env("RAYBURST_UPDATE_BACKUP", &backup)
+                    .creation_flags(0x08000000)
+                    .spawn()
+                {
                     let _ = fs::remove_file(target);
                     let _ = fs::rename(&backup, target);
                     return Err(error);

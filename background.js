@@ -102,6 +102,8 @@ async function batchDiscover(url,diag,signal){
 // Dynamic fallback: isolated offscreen iframe; never create browser tabs.
 async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
  signal.throwIfAborted();
+ const probeStarted=performance.now();let rootResponseAt=null,firstResourceAt=null,lastResourceAt=null,waitEndedAt=null;
+ const elapsed=()=>Math.round(performance.now()-probeStarted);
  const path='offscreen.html', origin=d.runtime.getURL('/').replace(/\/$/,'');
  const slot=crypto.randomUUID();const target=new URL(url);const documents=new Set(),requests=new Map(),items=new Map(),pending=new Map(),headersByRequest=new Map(),rootUrls=new Set([target.href]);
  let title='',titleChanged=0,locked=false,rootDocument='',offscreenDocument='',lastChange=Date.now(),rootLoaded=false,rootRejected=false;
@@ -138,14 +140,14 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
  };
  const classify=x=>Gu({url:x.url,mime:header(x.responseHeaders,'content-type'),disposition:header(x.responseHeaders,'content-disposition'),length:header(x.responseHeaders,'content-length'),contentRange:header(x.responseHeaders,'content-range'),status:x.statusCode,method:x.method,evidence:'network'},e.settings().mediaDiscovery);
  const accept=(x,requestHeaders)=>{
-  counts.scoped++;if(x.type==='sub_frame'){statuses.add(`iframe HTTP ${x.statusCode} ${x.url}`);if(x.statusCode>=200&&x.statusCode<300){if(rootUrls.has(x.url)){rootLoaded=true;if(x.documentId&&x.documentId!==offscreenDocument){rootDocument=x.documentId;documents.add(x.documentId);}}const o=httpOrigin(x.url);if(o)frameOrigins.add(o);}}
+  counts.scoped++;if(x.type==='sub_frame'){statuses.add(`iframe HTTP ${x.statusCode} ${x.url}`);if(x.statusCode>=200&&x.statusCode<300){if(rootUrls.has(x.url)){rootLoaded=true;if(rootResponseAt===null)rootResponseAt=elapsed();if(x.documentId&&x.documentId!==offscreenDocument){rootDocument=x.documentId;documents.add(x.documentId);}}const o=httpOrigin(x.url);if(o)frameOrigins.add(o);}}
   if(x.type==='sub_frame'&&rootUrls.has(x.url)&&[401,403].includes(x.statusCode))rootRejected=true;
   const item=classify(x);
   if(x.type==='sub_frame'&&rootUrls.has(x.url)){const xfo=header(x.responseHeaders,'x-frame-options');const csp=header(x.responseHeaders,'content-security-policy');const ancestors=csp?.split(';').find(v=>/^\s*frame-ancestors\b/i.test(v));diag('根页嵌入策略 XFO='+(xfo||'-')+' CSP='+(ancestors||'-'));}
   if(item){counts.classified++;if(!['hls','dash'].includes(item.kind)){counts.kind++;const key=item.kind+' '+(item.mime||'-');filteredTypes.set(key,(filteredTypes.get(key)||0)+1);}else if(item.method!=='GET')counts.method++;else if(!i(url,item.url))counts.policy++;}
   if(item&&['hls','dash'].includes(item.kind)&&item.method==='GET'&&i(url,item.url)&&items.size<100){
    counts.accepted++;item.context=Ag(item.url,requestHeaders||[],e.settings());
-   if(!items.has(item.url))lastChange=Date.now();items.set(item.url,item);
+   if(!items.has(item.url)){lastChange=Date.now();lastResourceAt=elapsed();if(firstResourceAt===null)firstResourceAt=lastResourceAt;}items.set(item.url,item);
   }
  };
  const replay=()=>{for(const [id,entry] of pending){if(scoped(entry.response)||linked(entry.response,entry.headers)){pending.delete(id);counts.replayed++;if(entry.response.documentId&&entry.response.documentId!==offscreenDocument)documents.add(entry.response.documentId);accept(entry.response,entry.headers);}}};
@@ -165,7 +167,7 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
   const item=Gu({url:x.url,method:x.method,evidence:'network'},e.settings().mediaDiscovery);
   if(item&&['hls','dash'].includes(item.kind)&&item.method==='GET'&&i(url,item.url)&&items.size<100){
    item.context=Ag(item.url,hs,e.settings());
-   if(!items.has(item.url))lastChange=Date.now();items.set(item.url,item);
+   if(!items.has(item.url)){lastChange=Date.now();lastResourceAt=elapsed();if(firstResourceAt===null)firstResourceAt=lastResourceAt;}items.set(item.url,item);
   }
  };
  const received=x=>{
@@ -210,10 +212,11 @@ async function batchDynamic(url,diag,signal,initialTitle='',timeout=15000){
   const result=await d.runtime.sendMessage({type:'RAYBURST_OFFSCREEN_LOAD',slot,url:target.href});
   if(!result?.ok)throw Error('离屏文档未就绪');
   const deadline=Date.now()+timeout;
-  while(Date.now()<deadline){signal.throwIfAborted();if(rootRejected)throw Error('离屏根页拒绝加载');await batchSleep(50);if(items.size&&Date.now()-lastChange>=350)break;}signal.throwIfAborted();
+  while(Date.now()<deadline){signal.throwIfAborted();if(rootRejected)throw Error('离屏根页拒绝加载');await batchSleep(50);if(items.size&&Date.now()-lastChange>=350)break;}waitEndedAt=elapsed();signal.throwIfAborted();
   if(!items.size)throw Error(rootDocument?'页面已关联，但未发现支持的媒体资源':'根页面未确认执行，可能不支持 iframe 嵌入');
   return {items:[...items.values()],title};
  }finally{
+  diag(`探测计时: 根页响应 ${rootResponseAt??'-'}ms; 首次资源 ${firstResourceAt??'-'}ms; 最后新资源 ${lastResourceAt??'-'}ms; 等待结束 ${waitEndedAt??'-'}ms; 末次资源后等待 ${waitEndedAt!==null&&lastResourceAt!==null?waitEndedAt-lastResourceAt:'-'}ms`);
   for(const status of [...statuses].slice(0,10))diag(status);
   for(const trace of frameTrace)diag(trace);
   if(filteredTypes.size)diag('非流媒体分类 '+JSON.stringify(Object.fromEntries(filteredTypes)));

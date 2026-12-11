@@ -91,6 +91,7 @@ import { vMotionAutoAnimate } from '@/directives/motionAutoAnimate'
 import { defaultMediaOptions, mediaOutputHint } from '@shared/utils/media'
 import AdvancedOptions from './addtask/AdvancedOptions.vue'
 import DirectoryPopover from '@/components/common/DirectoryPopover.vue'
+import DesktopDirectoryButton from '@/components/common/DesktopDirectoryButton.vue'
 import BtFileSelector from '@/components/task/BtFileSelector.vue'
 
 const props = defineProps<{ show: boolean }>()
@@ -1218,7 +1219,7 @@ defineExpose({ onDirectorySelect, dismiss: () => handleClose(), reset, prepared:
 
         <!-- ── Download settings: always visible ──────────────── -->
         <div class="download-settings" data-reveal="2">
-          <NFormItem :label="t('task.task-out') + ':'">
+          <NFormItem :label="t('task.task-out') + ':'" label-align="left">
             <NInputGroup>
               <NInput v-model:value="filename" :placeholder="renamePlaceholder" :autofocus="false">
                 <template v-if="singleSize !== null || sizingSingle" #suffix>
@@ -1235,7 +1236,7 @@ defineExpose({ onDirectorySelect, dismiss: () => handleClose(), reset, prepared:
               }}</NButton>
             </NInputGroup>
           </NFormItem>
-          <NFormItem :label="dirLabel + ':'">
+          <NFormItem :label="dirLabel + ':'" label-align="left">
             <div style="width: 100%">
               <NInputGroup>
                 <NInput
@@ -1244,6 +1245,7 @@ defineExpose({ onDirectorySelect, dismiss: () => handleClose(), reset, prepared:
                   :placeholder="categoryEnabled ? t('task.category-dir-placeholder') : ''"
                   @update:value="onDirInput"
                 />
+                <DesktopDirectoryButton @select="onDirectorySelect" />
                 <NButton :title="t('app.choose-folder')" @click="chooseDirectory">
                   <template #icon>
                     <NIcon><FolderOpenOutline /></NIcon>

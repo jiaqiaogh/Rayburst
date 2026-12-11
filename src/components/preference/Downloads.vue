@@ -45,6 +45,7 @@ import {
 import PreferenceActionRegistration from './PreferenceActionRegistration.vue'
 import PreferenceHintLabel from './PreferenceHintLabel.vue'
 import DirectoryPopover from '@/components/common/DirectoryPopover.vue'
+import DesktopDirectoryButton from '@/components/common/DesktopDirectoryButton.vue'
 import FileCategoryManager from './FileCategoryManager.vue'
 import { FolderOpenOutline } from '@vicons/ionicons5'
 
@@ -289,6 +290,7 @@ onMounted(async () => {
         <NFormItem :label="t('preferences.default-path')">
           <NInputGroup>
             <NInput v-model:value="form.dir" class="pref-control-full" />
+            <DesktopDirectoryButton class="pref-icon-button" @select="handleRecentDirSelect" />
             <NButton :title="t('app.choose-folder')" class="pref-icon-button" @click="handleSelectDir">
               <template #icon>
                 <NIcon :size="16"><FolderOpenOutline /></NIcon>

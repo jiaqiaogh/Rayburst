@@ -78,6 +78,18 @@ e.client.submitMediaProbe=async (...args)=>{
 
 const batchSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function batchStatus(state){await d.storage.session.set({rayburstBatch:state})}
+function batchTitleName(title){
+ const parts=title.split(/[|｜]/).map(x=>x.trim()).filter(Boolean);
+ const head=parts[0]||title;
+ const episode=head.match(/第\s*\d+\s*集/);
+ if(!episode)return title;
+ const prefix=head.slice(0,episode.index).replace(/正在播放|在线播放/g,'').replace(/[\s_-]+$/,'').trim();
+ if(!prefix)return title;
+ const tags=[...new Set(parts.slice(1))];
+ // Keep literal site labels; omit a longer promotional variant only when it starts with an existing label.
+ const labels=tags.filter(tag=>!tags.some(other=>other!==tag&&tag.startsWith(other)&&/^[\s\-—:：]/.test(tag.slice(other.length))));
+ return [prefix+' '+episode[0],...labels].join(' - ');
+}
 async function batchDiscover(url,diag,signal){
  const get=(address,headers)=>fetch(address,{redirect:'follow',credentials:'omit',headers,signal:AbortSignal.any([signal,AbortSignal.timeout(6000)])});
  const response=await get(url);diag('静态 HTTP '+response.status+' '+response.url);
@@ -88,11 +100,11 @@ async function batchDiscover(url,diag,signal){
  const candidate=(value,source,name=title)=>{try{if(!value)return null;const u=new URL(decode(value),response.url);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||/^(localhost|127(?:\.\d+){3}|\[::1\]|0\.0\.0\.0)$/i.test(u.hostname)||u.href===response.url)return null;const item=Gu({url:u.href,method:'GET',evidence:'network'},e.settings().mediaDiscovery);if(!item||!['hls','dash'].includes(item.kind)||!i(url,item.url))return null;diag('静态命中 '+source+' '+item.url);return {items:[item],title:name||title,category:source==='公开接口'?'api':source==='播放器配置'?'config':'static'};}catch{return null;}};
  const page=new URL(url),episode=page.pathname.match(/^\/tv-[^/]+\/(\d+)\/ep(\d+)\.html$/i);
  if((page.hostname==='chinaq.fun'||page.hostname==='www.chinaq.fun')&&episode){
-  try{const api=await get(new URL('/qplays/'+episode[1]+'/ep'+episode[2],page).href,{Referer:url});if(!api.ok)throw Error('HTTP '+api.status);const data=await api.json();const play=data.video_plays?.find(x=>x.play_data);const result=candidate(play?.play_data,'公开接口',title.replace(/\s*[-|｜].*$/,'').trim());if(result)return result;}catch(err){signal.throwIfAborted();diag('接口解析失败 '+String(err.message||err));}
+  try{const api=await get(new URL('/qplays/'+episode[1]+'/ep'+episode[2],page).href,{Referer:url});if(!api.ok)throw Error('HTTP '+api.status);const data=await api.json();const play=data.video_plays?.find(x=>x.play_data);const result=candidate(play?.play_data,'公开接口');if(result)return result;}catch(err){signal.throwIfAborted();diag('接口解析失败 '+String(err.message||err));}
  }
  for(const pattern of [/var\s+player_[\w$]+\s*=\s*(\{[\s\S]*?\})\s*<\/script>/i,/player_[\w$]+\s*=\s*(\{[\s\S]*?\})\s*;?\s*<\/script>/i]){
   const hit=html.match(pattern);if(!hit)continue;
-  try{const player=JSON.parse(decode(hit[1]));const result=candidate(player.url||player.play_url||player.url_next,'播放器配置',player.vod_data?.vod_name?player.vod_data.vod_name+' 第'+String(player.vod_data.nid||player.nid||episode?.[2]||new URL(url).pathname.match(/-(\d+)\.html$/)?.[1]||'').padStart(2,'0')+'集':title);if(result)return result;}catch{}
+  try{const player=JSON.parse(decode(hit[1]));const result=candidate(player.url||player.play_url||player.url_next,'播放器配置');if(result)return result;}catch{}
  }
  for(const pattern of [/https?:\\?\/\\?\/[^"'<>\s]+?\.m3u8(?:\?[^"'<>\s]*)?/gi,/https?:\\?\/\\?\/[^"'<>\s]+?\.mpd(?:\?[^"'<>\s]*)?/gi,/["'](?:url|playurl|source|file|play_data)["']\s*[:=]\s*["']([^"']+)["']/gi]){
   for(const hit of html.matchAll(pattern)){const result=candidate(hit[1]||hit[0],'源码');if(result)return result;}
@@ -283,7 +295,8 @@ async function batchRun(req){
  diag('最终标题 '+discovery.title);
  const {items,title}=discovery;if(!items.length)throw Error('后台动态探测超时，未发现资源');
  if(!completed.has(index)){completed.add(index);state.discovered=completed.size;await batchStatus(state);}
- const name=title;
+ const name=batchTitleName(title);
+ diag('文件命名 '+name);
  const filename=Rl(name.replace(/[/\\]+/g,'_'));
  if(!filename)throw Error('无有效文件名');
  const candidates=items.filter(item=>!seen.has(item.url)&&! /\b(advert|preroll|midroll|trailer|preview)\b/i.test(item.url)&&['hls','dash'].includes(item.kind));

@@ -79,16 +79,17 @@ e.client.submitMediaProbe=async (...args)=>{
 const batchSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function batchStatus(state){await d.storage.session.set({rayburstBatch:state})}
 function batchTitleName(title){
- const parts=title.split(/[|｜]/).map(x=>x.trim()).filter(Boolean);
- const head=parts[0]||title;
+ const parts=title.split(/[|｜]/);
+ let head=parts[0].trim();
  const episode=head.match(/第\s*\d+\s*集/);
- if(!episode)return title;
- const prefix=head.slice(0,episode.index).replace(/正在播放|在线播放/g,'').replace(/[\s_-]+$/,'').trim();
- if(!prefix)return title;
- const tags=[...new Set(parts.slice(1))];
- // Keep literal site labels; omit a longer promotional variant only when it starts with an existing label.
- const labels=tags.filter(tag=>!tags.some(other=>other!==tag&&tag.startsWith(other)&&/^[\s\-—:：]/.test(tag.slice(other.length))));
- return [prefix+' '+episode[0],...labels].join(' - ');
+ if(episode){
+  const end=episode.index+episode[0].length;
+  const first=head.slice(0,end);
+  const tail=head.slice(end);
+  if(tail.includes(first))head=first;
+ }
+ const tag=parts.slice(1).find(x=>x.trim());
+ return tag?head+' - '+tag.trim():head;
 }
 async function batchDiscover(url,diag,signal){
  const get=(address,headers)=>fetch(address,{redirect:'follow',credentials:'omit',headers,signal:AbortSignal.any([signal,AbortSignal.timeout(6000)])});

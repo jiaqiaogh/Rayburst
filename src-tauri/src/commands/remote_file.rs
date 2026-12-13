@@ -305,7 +305,7 @@ static EXTENSION_PRESENCE: std::sync::LazyLock<Mutex<ExtensionPresence>> =
 static EXTENSION_DOWNLOAD: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn prune_extension_clients(state: &mut ExtensionPresence) {
-    state.clients.retain(|_, (seen, _)| seen.elapsed().as_millis() < 2000);
+    state.clients.retain(|_, (seen, _)| seen.elapsed().as_millis() < 5000);
     if state.clients.is_empty() { state.last_check = None; state.latest = None; }
 }
 
@@ -329,10 +329,16 @@ pub(crate) fn record_extension_heartbeat(app: tauri::AppHandle, instance: String
 }
 
 #[tauri::command]
-pub fn browser_extension_status() -> String {
+pub fn browser_extension_status(latest_version: Option<String>) -> String {
     let mut state = EXTENSION_PRESENCE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     prune_extension_clients(&mut state);
     if state.clients.is_empty() { return "offline".into(); }
+    if let Some(version) = latest_version.as_deref().and_then(extension_version) {
+        if state.clients.values().all(|(_, v)| extension_version(v).as_ref() == Some(&version)) {
+            return "latest".into();
+        }
+        return "update".into();
+    }
     let latest = state.latest.as_deref().and_then(extension_version);
     if latest.is_some_and(|latest| state.clients.values().any(|(_, v)| extension_version(v).is_some_and(|v| v < latest))) {
         "update".into()

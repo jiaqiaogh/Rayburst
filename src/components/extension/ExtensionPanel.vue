@@ -2,7 +2,6 @@
 /** Browser-to-desktop campaign with direct store and package downloads. */
 import { ref, useId, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { usePanelEntrance } from '@/composables/usePanelEntrance'
 import { NButton, NIcon, NModal } from 'naive-ui'
@@ -11,7 +10,7 @@ import {
   DownloadOutline,
   LogoChrome,
   PlayCircleOutline,
-  SettingsOutline,
+  RefreshOutline,
   SpeedometerOutline,
 } from '@vicons/ionicons5'
 import { useAppMessage } from '@/composables/useAppMessage'
@@ -23,32 +22,54 @@ const props = defineProps<{ show: boolean; downloading?: boolean }>()
 const emit = defineEmits<{ close: []; download: [] }>()
 const brandLogo = '/logo.svg'
 const { t, locale } = useI18n()
-const router = useRouter()
 const message = useAppMessage()
 const panelId = useId()
 const entering = usePanelEntrance(() => props.show)
 const imageLoaded = ref(false)
 const imageFailed = ref(false)
 const latestVersion = ref('')
-watch(() => props.show, async (show, _, onCleanup) => {
+const isLatest = ref(false)
+const checking = ref(false)
+
+async function refreshVersion() {
+  const version = await invoke<string>('browser_extension_latest_version')
+  const status = await invoke<string>('browser_extension_status', { latestVersion: version })
+  latestVersion.value = version
+  isLatest.value = status === 'latest'
+}
+
+watch(() => props.show, (show, _, onCleanup) => {
   if (!show) return
-  let active = true
-  onCleanup(() => { active = false })
   latestVersion.value = ''
-  try {
-    const version = await invoke<string>('browser_extension_latest_version')
-    if (active) latestVersion.value = version
-  } catch {
-    if (active) latestVersion.value = '—'
-  }
+  isLatest.value = false
+  void checkUpdate(false)
+  const timer = setInterval(async () => {
+    if (!latestVersion.value || latestVersion.value === '—' || checking.value) return
+    try {
+      isLatest.value = await invoke<string>('browser_extension_status', { latestVersion: latestVersion.value }) === 'latest'
+    } catch { isLatest.value = false }
+  }, 2000)
+  onCleanup(() => clearInterval(timer))
 }, { immediate: true })
 
-async function openSettings() {
-  emit('close')
+async function checkUpdate(notify = true, download = false) {
+  if (checking.value || props.downloading) return
+  checking.value = true
   try {
-    await router.push({ name: 'preference-advanced' })
+    await refreshVersion()
+    if (isLatest.value) {
+      if (notify) message.success(locale.value.startsWith('zh') ? '已是最新版本，无需下载' : 'Already up to date')
+    } else if (download) {
+      emit('download')
+    } else if (notify) {
+      message.info(locale.value.startsWith('zh') ? '可下载最新插件' : 'Latest extension available to download')
+    }
   } catch (error) {
-    message.error(getErrorMessage(error))
+    isLatest.value = false
+    latestVersion.value = '—'
+    if (notify) message.error(getErrorMessage(error))
+  } finally {
+    checking.value = false
   }
 }
 </script>
@@ -105,20 +126,20 @@ async function openSettings() {
           </ul>
         </div>
         <nav class="extension-stores" :aria-label="t('extension.install')">
-          <button type="button" class="extension-store entrance" style="--entrance: 1" :disabled="downloading" :aria-busy="downloading" @click="emit('download')">
+          <button type="button" class="extension-store entrance" style="--entrance: 1" :disabled="downloading || checking" :aria-busy="downloading || checking" @click="checkUpdate(true, true)">
             <span class="extension-store-icon"><NIcon :size="26" :component="LogoChrome" aria-hidden="true" /></span>
             <span class="extension-store-label">
               <strong>{{ locale.startsWith('zh') ? '下载插件到本地' : 'Download extension locally' }}</strong>
             </span>
-            <span class="extension-latest-version">{{ locale.startsWith('zh') ? '当前最新版本号:' : 'Latest version:' }}{{ latestVersion || '…' }}</span>
+            <span class="extension-latest-version">{{ isLatest ? (locale.startsWith('zh') ? '当前版本号:' : 'Current version:') : (locale.startsWith('zh') ? '当前最新版本号:' : 'Latest version:') }}{{ latestVersion || '…' }}{{ isLatest ? (locale.startsWith('zh') ? '（最新）' : ' (latest)') : '' }}</span>
             <NIcon class="extension-store-arrow" :size="16" :component="DownloadOutline" aria-hidden="true" />
           </button>
         </nav>
       </div>
       <footer class="extension-footer entrance entrance--fade" style="--entrance: 5">
-        <NButton class="extension-settings" text @click="openSettings">
-          <template #icon><NIcon :component="SettingsOutline" aria-hidden="true" /></template>
-          {{ t('extension.connection-settings') }}
+        <NButton class="extension-settings" text  :disabled="checking || downloading" @click="checkUpdate()">
+          <template #icon><NIcon :component="RefreshOutline" aria-hidden="true" /></template>
+          {{ locale.startsWith('zh') ? '检测更新' : 'Check for updates' }}
         </NButton>
       </footer>
     </div>

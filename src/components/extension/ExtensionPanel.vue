@@ -246,7 +246,7 @@ async function checkUpdate(notify = true, download = false) {
 }
 .extension-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(max-content, 1.2fr);
   align-items: center;
   gap: 28px;
   padding: 24px 28px;
@@ -320,12 +320,13 @@ async function checkUpdate(notify = true, download = false) {
 .extension-store-label {
   display: grid;
   flex: 1;
-  min-width: 0;
+  min-width: max-content;
   gap: 2px;
 }
 .extension-store-label strong {
   font-weight: 600;
   line-height: 1.4;
+  white-space: nowrap;
 }
 .extension-store-label > span {
   font-size: var(--font-size-xs);
@@ -376,7 +377,7 @@ async function checkUpdate(notify = true, download = false) {
 .extension-settings {
   font-size: var(--font-size-sm);
 }
-@media (max-width: 599px) {
+@media (max-width: 699px) {
   .extension-body {
     grid-template-columns: 1fr;
     gap: 20px;

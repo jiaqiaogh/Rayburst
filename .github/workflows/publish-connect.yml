@@ -47,11 +47,13 @@ jobs:
           cp "$RUNNER_TEMP/extension.crx" "releases/$name"
           sha=$(sha256sum "releases/$name" | cut -d' ' -f1)
           jq -n --arg version "$version" --arg filename "$name" --arg sha256 "$sha" '{version:$version,filename:$filename,sha256:$sha256}' > releases/latest.json
+          printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<gupdate xmlns="http://www.google.com/update2/response" protocol="2.0">' '  <app appid="jfmmeeonljdlfmnaoclapbmafgbmnjdg">' "    <updatecheck codebase=\"https://raw.githubusercontent.com/jiaqiaogh/Rayburst/DownLoad/$name\" version=\"$version\" />" '  </app>' '</gupdate>' > releases/update.xml
+          python -c 'import sys,xml.etree.ElementTree as E; root=E.parse(sys.argv[1]).getroot(); ns={"g":"http://www.google.com/update2/response"}; app=root.find("g:app",ns); assert app.attrib["appid"]=="jfmmeeonljdlfmnaoclapbmafgbmnjdg"; check=app.find("g:updatecheck",ns); assert check.attrib["version"]==sys.argv[2]; assert check.attrib["codebase"].endswith("/"+sys.argv[3])' releases/update.xml "$version" "$name"
           rm -f releases/latest.pending.json
           cd releases
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- "$name" latest.json
+          git add -- "$name" latest.json update.xml
           git add -u
           git commit -m "Publish Rayburst Connect $version"
           git push origin HEAD:DownLoad

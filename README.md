@@ -4,3 +4,5 @@ Baseline: 2.2.20 unpacked extension. Upload the complete unpacked package before
 2.2.68: Independent extension update checker using DownLoad/latest.json, one-minute alarm, popup indicator and settings check/download. Browser controls CRX installation.
 
 2.2.70: Check on popup/settings open, bypass stale metadata caches, expose last check and error details, retain one-minute background checks.
+
+2.2.71: Native self-hosted browser update manifest (update_url and generated update.xml), preserving the existing signing identity. Native replacement requires browser support/policy; manual CRX download remains available.

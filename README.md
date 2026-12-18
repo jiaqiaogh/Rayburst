@@ -1,2 +1,4 @@
 # Rayburst Connect source
 Baseline: 2.2.20 unpacked extension. Upload the complete unpacked package before development. Preserve extension ID and signing key; never commit private keys. Publish versioned CRX and latest.json to DownLoad.
+
+2.2.68: Independent extension update checker using DownLoad/latest.json, one-minute alarm, popup indicator and settings check/download. Browser controls CRX installation.

@@ -30,11 +30,10 @@ const rayburstToolbarConnection = (() => {
             ctx.putImageData(pixels,0,0);
           }
           if (available) {
-            const radius = Math.max(2,size*.14);
+            const radius = Math.max(2,size*.20);
             ctx.beginPath();
             ctx.arc(size-radius-0.5,radius+0.5,radius,0,Math.PI*2);
             ctx.fillStyle='#22c55e'; ctx.fill();
-            ctx.lineWidth=Math.max(.6,size*.025); ctx.strokeStyle='#ffffff'; ctx.stroke();
           }
           imageData[size]=ctx.getImageData(0,0,size,size);
         }

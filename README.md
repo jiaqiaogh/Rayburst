@@ -8,3 +8,5 @@ Baseline: 2.2.20 unpacked extension. Upload the complete unpacked package before
 2.2.71: Native self-hosted browser update manifest (update_url and generated update.xml), preserving the existing signing identity. Native replacement requires browser support/policy; manual CRX download remains available.
 
 2.2.73: Toolbar icon reflects existing heartbeat success (original color) or failure (grayscale), with independent green update dot from existing update storage. Existing resource count badge remains unchanged.
+
+2.2.75: Increase toolbar update dot diameter from 28% to 40% of icon width and remove white outline; connection and update logic unchanged.

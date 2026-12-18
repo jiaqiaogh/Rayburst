@@ -17,7 +17,7 @@
     if (pending) return pending;
     pending = (async () => {
       try {
-        const res = await fetch(root + 'latest.json', {cache:'no-store', signal:AbortSignal.timeout(10000)});
+        const res = await fetch(root + 'latest.json?t=' + Date.now(), {cache:'no-store', signal:AbortSignal.timeout(10000)});
         if (!res.ok) throw Error('HTTP ' + res.status);
         const data = await res.json();
         if (typeof data.version !== 'string' || !/^\d+(\.\d+){1,3}$/.test(data.version) ||
@@ -26,8 +26,8 @@
         const state = {current, latest:data.version, available:newer(data.version,current), filename:data.filename, checkedAt:Date.now()};
         await chrome.storage.local.set({[key]:state});
         return state;
-      } catch (_) {
-        const state = {current, error:true, checkedAt:Date.now()};
+      } catch (error) {
+        const state = {current, error:true, reason:String(error?.message || error), checkedAt:Date.now()};
         await chrome.storage.local.set({[key]:state});
         return state;
       }
@@ -41,9 +41,9 @@
   chrome.runtime.onStartup.addListener(start);
   chrome.runtime.onInstalled.addListener(start);
   chrome.alarms.onAlarm.addListener(a => { if(a.name === alarm) void check(); });
-  chrome.alarms.get(alarm).then(a => { if(!a) start(); }).catch(()=>{});
+  chrome.alarms.get(alarm).then(a => { if(!a) start(); else void check(); }).catch(()=>{});
   chrome.runtime.onMessage.addListener((m,s,reply) => {
-    if(s.id !== chrome.runtime.id || !s.url?.startsWith(chrome.runtime.getURL('')) || !m) return;
+    if(s.id !== chrome.runtime.id || !m || ![chrome.runtime.getURL('popup.html'),chrome.runtime.getURL('options.html')].some(url => s.url === url || s.url?.startsWith(url+'#') || s.url?.startsWith(url+'?'))) return;
     if(m.type === 'rayburst-update-check') { check().then(reply,()=>reply({error:true})); return true; }
     if(m.type === 'rayburst-update-download') {
       check().then(async state => {
